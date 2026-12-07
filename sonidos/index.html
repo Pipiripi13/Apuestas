@@ -31,6 +31,8 @@
         --donkey-deep: #5f4527;
         --lullaby: #5b7fb4;
         --lullaby-deep: #3d5a85;
+        --baratito: #b3231b;
+        --baratito-deep: #7c130d;
         --track: rgba(255, 255, 255, 0.35);
         --fill: #ffffff;
       }
@@ -56,6 +58,8 @@
           --donkey-deep: #75572f;
           --lullaby: #6f97cc;
           --lullaby-deep: #4a6ea3;
+          --baratito: #c22e24;
+          --baratito-deep: #8c1a12;
         }
       }
       * { box-sizing: border-box; }
@@ -116,6 +120,7 @@
       .sound-btn.price { background: linear-gradient(160deg, var(--price) 0%, var(--price-deep) 100%); }
       .sound-btn.donkey { background: linear-gradient(160deg, var(--donkey) 0%, var(--donkey-deep) 100%); }
       .sound-btn.lullaby { background: linear-gradient(160deg, var(--lullaby) 0%, var(--lullaby-deep) 100%); }
+      .sound-btn.baratito { background: linear-gradient(160deg, var(--baratito) 0%, var(--baratito-deep) 100%); }
 
       .sound-btn .art {
         position: absolute;
@@ -285,7 +290,7 @@
   </head>
   <body>
     <main>
-      <p class="intro">Toca un botón para escuchar el <strong>coro de la canción real</strong>, un <strong>tema de TV</strong> o un <strong>efecto real</strong>. Las canciones duran <strong>máximo 10 segundos</strong> y los efectos <strong>5 segundos</strong>; si tocas otro, el anterior se detiene.</p>
+      <p class="intro">Toca un botón para escuchar el <strong>coro de la canción real</strong>, un <strong>tema de TV</strong>, un <strong>jingle</strong> o un <strong>efecto real</strong>. Las canciones duran <strong>máximo 10 segundos</strong> y los efectos <strong>5 segundos</strong>; si tocas otro, el anterior se detiene.</p>
 
       <div class="board">
         <button class="sound-btn shark" id="btn-shark" type="button" aria-label="Reproducir el coro de la canción real de Baby Shark, de Pinkfong">
@@ -413,6 +418,24 @@
           </span>
           <span class="progress"><i></i></span>
         </button>
+
+        <button class="sound-btn baratito" id="btn-baratito" type="button" aria-label="Reproducir el eslogan de la canción del verano de la carnicería El Baratito">
+          <svg class="art" viewBox="0 0 100 100" fill="#ffffff" aria-hidden="true"><path d="M50 14c19 0 36 13 36 31 0 21-21 41-43 41-14 0-25-6-31-16C7 60 5 51 9 41 15 25 30 14 50 14z"/><ellipse cx="47" cy="49" rx="13" ry="11"/></svg>
+          <span class="icon-badge">
+            <svg viewBox="0 0 48 48" fill="#fff" aria-hidden="true"><path d="M24 6c9.5 0 18 6.5 18 15.5C42 32 31.5 42 21 42c-7 0-12.5-3-15.5-8C3.6 30 3 26 4.6 21.5 7.4 12.5 15 6 24 6z"/><circle cx="22.5" cy="23.5" r="5" fill="#7c130d"/></svg>
+          </span>
+          <h2>Carnicería El Baratito</h2>
+          <p>Su canción del verano: «la carnicería Baratito, donde aquí te cuesta poquito».</p>
+          <span class="meta">
+            <span class="chip">
+              <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+              <span class="chip-text">Reproducir</span>
+            </span>
+            <span class="state-label">Original · 7 s</span>
+            <span class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          </span>
+          <span class="progress"><i></i></span>
+        </button>
       </div>
 
       <div class="stop-row">
@@ -422,7 +445,7 @@
         </button>
       </div>
 
-      <p class="credit">Las canciones suenan desde YouTube, sin descargar nada: <a href="https://www.youtube.com/watch?v=XqZsoesa55w" target="_blank" rel="noopener">Baby Shark, de Pinkfong</a>, <a href="https://www.youtube.com/embed/_7xMfIp-irg" target="_blank" rel="noopener">All You Need Is Love, de The Beatles</a>, <a href="https://www.youtube.com/watch?v=G7KNmW9a75Y" target="_blank" rel="noopener">Flowers, de Miley Cyrus</a> y <a href="https://www.youtube.com/watch?v=K3fCx29njqU" target="_blank" rel="noopener">el tema de The Price Is Right (1972–2007)</a>. De cada una se reproduce solo el fragmento indicado. El choque es una grabación real de efecto de sonido, tomada de <a href="https://www.soundboardfree.com/sounds/car-crash/" target="_blank" rel="noopener">soundboardfree.com</a> y recortada a 5 segundos. El rebuzno es una grabación real de campo de <a href="https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav" target="_blank" rel="noopener">Felix Blume (CC0), vía Wikimedia Commons</a>, recortada a sus 5 segundos más fuertes. La canción de cuna es la nana de Brahms en una cajita de música de cuerda, <a href="https://commons.wikimedia.org/wiki/File:Lullaby_wound_up_clock_guten_abend_gute_nacht.ogg" target="_blank" rel="noopener">grabación de dominio público en Wikimedia Commons</a>, recortada a 10 segundos.</p>
+      <p class="credit">Las canciones suenan desde YouTube, sin descargar nada: <a href="https://www.youtube.com/watch?v=XqZsoesa55w" target="_blank" rel="noopener">Baby Shark, de Pinkfong</a>, <a href="https://www.youtube.com/embed/_7xMfIp-irg" target="_blank" rel="noopener">All You Need Is Love, de The Beatles</a>, <a href="https://www.youtube.com/watch?v=G7KNmW9a75Y" target="_blank" rel="noopener">Flowers, de Miley Cyrus</a> y <a href="https://www.youtube.com/watch?v=K3fCx29njqU" target="_blank" rel="noopener">el tema de The Price Is Right (1972–2007)</a> y <a href="https://www.youtube.com/watch?v=-l5qi-1IkWw" target="_blank" rel="noopener">la canción del verano de la carnicería El Baratito</a>. De cada una se reproduce solo el fragmento indicado (de El Baratito, el fragmento del eslogan, del segundo 21 al 28). El choque es una grabación real de efecto de sonido, tomada de <a href="https://www.soundboardfree.com/sounds/car-crash/" target="_blank" rel="noopener">soundboardfree.com</a> y recortada a 5 segundos. El rebuzno es una grabación real de campo de <a href="https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav" target="_blank" rel="noopener">Felix Blume (CC0), vía Wikimedia Commons</a>, recortada a sus 5 segundos más fuertes. La canción de cuna es la nana de Brahms en una cajita de música de cuerda, <a href="https://commons.wikimedia.org/wiki/File:Lullaby_wound_up_clock_guten_abend_gute_nacht.ogg" target="_blank" rel="noopener">grabación de dominio público en Wikimedia Commons</a>, recortada a 10 segundos.</p>
 
       <p class="hint">¿Quieres más botones? Pide la canción o el sonido que quieras y se agrega al tablero.</p>
     </main>
@@ -435,7 +458,7 @@
         "use strict";
 
         var current = null;     // { id, raf, timer }
-        var DURATIONS = { shark: 9.0, love: 10.0, crash: 5.0, flowers: 8.2, price: 10.0, donkey: 5.0, lullaby: 10.0 };
+        var DURATIONS = { shark: 9.0, love: 10.0, crash: 5.0, flowers: 8.2, price: 10.0, donkey: 5.0, lullaby: 10.0, baratito: 7.0 };
 
         /* ---------- Real songs, streamed from their official YouTube videos ---------- */
         // Every song button plays only the chorus: a slice (start–end, in
@@ -458,11 +481,17 @@
         //  - The Price Is Right: the classic 1972–2007 theme (Edd
         //    Kalehoff). The user asked for the very beginning of the
         //    song, so it plays 0:00–0:10: the opening fanfare.
+        //  - Carnicería El Baratito: "canción del verano EL BARATITO",
+        //    the promotional song on the butcher shop's own YouTube
+        //    channel (video 2:09, published 2024-09-02). It plays the
+        //    slogan fragment, where "la carnicería Baratito, donde
+        //    aquí te cuesta poquito" is sung: 0:21–0:28. 7 s.
         var SONGS = {
           shark: { video: "XqZsoesa55w", start: 27, end: 36 },
           love: { video: "_7xMfIp-irg", start: 60.8, end: 70.8 },
           flowers: { video: "G7KNmW9a75Y", start: 33.2, end: 41.4 },
-          price: { video: "K3fCx29njqU", start: 0, end: 10 }
+          price: { video: "K3fCx29njqU", start: 0, end: 10 },
+          baratito: { video: "-l5qi-1IkWw", start: 21, end: 28 }
         };
         var ytPlayer = null;
         var ytReady = false;
@@ -559,7 +588,8 @@
           flowers: document.getElementById("btn-flowers"),
           price: document.getElementById("btn-price"),
           donkey: document.getElementById("btn-donkey"),
-          lullaby: document.getElementById("btn-lullaby")
+          lullaby: document.getElementById("btn-lullaby"),
+          baratito: document.getElementById("btn-baratito")
         };
         var stopBtn = document.getElementById("btn-stop");
 
