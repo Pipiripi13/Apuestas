@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="120">
 <title>Tracking de Apuestas</title>
 <style>
   :root { color-scheme: dark; }
@@ -44,58 +43,141 @@
 <body>
 <main>
   <h1>Tracking de Apuestas</h1>
-  <div class="updated">Actualizado: 07/12/2026 15:46 (hora de Ecuador) · se refresca solo cada 2 minutos</div>
+  <div class="updated" id="updated">Actualizado: 07/12/2026 15:50 (hora de Ecuador)</div>
 
     <section class="card">
       <h2>Dallas Cowboys @ Seattle Seahawks</h2>
-      <div class="score pre">DAL @ SEA · 7 dic 20:15 (Ecuador)</div>
+      <div class="score pre" id="score-3">DAL @ SEA · 7 dic 20:15 (Ecuador)</div>
       <div class="meta">Betcris · 5 Leg Same Game Parlay</div>
       <div class="meta">Apostado $10.00 · Cuota 6.82 · Gana $68.20</div>
-      
+      <div class="result" id="result-3"></div>
       <ul class="legs">
-      <li class="leg pre">
+      <li class="leg pre" id="leg-17">
         <div class="leg-top">
           <span class="leg-name">Emanuel Wilson</span>
           <span class="leg-state">• Por jugar</span>
         </div>
-        <div class="leg-sub">Rushing Yards · 11+ &nbsp;·&nbsp; lleva — de 11</div>
+        <div class="leg-sub">Rushing Yards · 11+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 11</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
-      <li class="leg pre">
+      <li class="leg pre" id="leg-18">
         <div class="leg-top">
           <span class="leg-name">Sam Darnold</span>
           <span class="leg-state">• Por jugar</span>
         </div>
-        <div class="leg-sub">Passing Yards · 226+ &nbsp;·&nbsp; lleva — de 226</div>
+        <div class="leg-sub">Passing Yards · 226+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 226</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
-      <li class="leg pre">
+      <li class="leg pre" id="leg-19">
         <div class="leg-top">
           <span class="leg-name">Zach Charbonnet</span>
           <span class="leg-state">• Por jugar</span>
         </div>
-        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; lleva — de 1</div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 1</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
-      <li class="leg pre">
+      <li class="leg pre" id="leg-20">
         <div class="leg-top">
           <span class="leg-name">George Pickens</span>
           <span class="leg-state">• Por jugar</span>
         </div>
-        <div class="leg-sub">Receptions · 5+ &nbsp;·&nbsp; lleva — de 5</div>
+        <div class="leg-sub">Receptions · 5+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 5</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
-      <li class="leg pre">
+      <li class="leg pre" id="leg-21">
         <div class="leg-top">
           <span class="leg-name">Jaxon Smith-Njigba</span>
           <span class="leg-state">• Por jugar</span>
         </div>
-        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; lleva — de 1</div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 1</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
       </ul>
     </section>
   <footer>Datos en vivo de ESPN · página generada automáticamente</footer>
 </main>
+<script>
+
+const BETS = [{"awayAbbr": "DAL", "awayTeam": "Dallas Cowboys", "betType": "5 Leg Same Game Parlay", "bookmaker": "Betcris", "eventId": "401873108", "homeAbbr": "SEA", "homeTeam": "Seattle Seahawks", "id": 3, "legs": [{"comparator": "gte", "displayLine": "11+", "id": 17, "label": "Rushing Yards", "playerName": "Emanuel Wilson", "statKind": "rushing_yards", "target": 11}, {"comparator": "gte", "displayLine": "226+", "id": 18, "label": "Passing Yards", "playerName": "Sam Darnold", "statKind": "passing_yards", "target": 226}, {"comparator": "gte", "displayLine": "1+", "id": 19, "label": "Player To Score 1+ Touchdown", "playerName": "Zach Charbonnet", "statKind": "anytime_td", "target": 1}, {"comparator": "gte", "displayLine": "5+", "id": 20, "label": "Receptions", "playerName": "George Pickens", "statKind": "receptions", "target": 5}, {"comparator": "gte", "displayLine": "1+", "id": 21, "label": "Player To Score 1+ Touchdown", "playerName": "Jaxon Smith-Njigba", "statKind": "anytime_td", "target": 1}], "odds": 6.82, "potentialPayout": 68.2, "stake": 10, "startsAt": "2026-12-08T01:15Z", "tax": null}];
+function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z ]/g," ").replace(/\b(jr|sr|ii|iii|iv|v)\b/g,"").replace(/\s+/g," ").trim();}
+function findPlayer(players, name){
+  const n = norm(name);
+  if (players[n]) return players[n];
+  const parts = n.split(" ");
+  const last = parts[parts.length-1], first = parts[0][0];
+  for (const k in players){ const kp = k.split(" "); if (kp[kp.length-1]===last && kp[0][0]===first) return players[k]; }
+  return null;
+}
+function statVal(p, kind){
+  if (!p) return null;
+  const g = (cat, label) => (p[cat] && p[cat][label] !== undefined) ? parseFloat(p[cat][label]) : null;
+  switch(kind){
+    case "passing_yards": return g("passing","YDS");
+    case "passing_tds": return g("passing","TD");
+    case "interceptions": return g("passing","INT");
+    case "rushing_yards": return g("rushing","YDS");
+    case "rushing_tds": return g("rushing","TD");
+    case "receiving_yards": return g("receiving","YDS");
+    case "receptions": return g("receiving","REC");
+    case "receiving_tds": return g("receiving","TD");
+    case "anytime_td": { const r=g("rushing","TD"), c=g("receiving","TD"); if(r===null&&c===null) return null; return (r||0)+(c||0); }
+    default: return null;
+  }
+}
+async function refreshBet(bet){
+  try{
+    const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+bet.eventId);
+    if(!r.ok) return;
+    const d = await r.json();
+    const comp = d.header && d.header.competitions && d.header.competitions[0];
+    if(!comp) return;
+    const state = comp.status && comp.status.type && comp.status.type.state;
+    const detail = (comp.status && comp.status.type && comp.status.type.detail) || "";
+    let awayScore=null, homeScore=null;
+    (comp.competitors||[]).forEach(c=>{ if(c.homeAway==="away") awayScore=c.score; else homeScore=c.score; });
+    const scoreEl = document.getElementById("score-"+bet.id);
+    if(scoreEl && state!=="pre"){
+      const tag = state==="post" ? "FINAL" : "EN VIVO";
+      scoreEl.className = "score";
+      scoreEl.innerHTML = '<span class="tag">'+tag+'</span> '+bet.awayAbbr+' '+(awayScore??"—")+' — '+(homeScore??"—")+' '+bet.homeAbbr+'<span class="detail">'+detail+'</span>';
+    }
+    const players = {};
+    const teams = (d.boxscore && d.boxscore.players) || [];
+    teams.forEach(t=>{ (t.statistics||[]).forEach(cat=>{
+      const labels = cat.labels||[];
+      (cat.athletes||[]).forEach(a=>{
+        const nm = norm(a.athlete && a.athlete.displayName);
+        if(!nm) return;
+        players[nm] = players[nm]||{};
+        players[nm][cat.name] = players[nm][cat.name]||{};
+        (a.stats||[]).forEach((v,i)=>{ players[nm][cat.name][labels[i]] = v; });
+      });
+    });});
+    let hits = 0;
+    bet.legs.forEach(leg=>{
+      const p = findPlayer(players, leg.playerName);
+      const cur = statVal(p, leg.statKind);
+      const el = document.getElementById("leg-"+leg.id);
+      if(!el || cur===null || isNaN(cur)) return;
+      const hit = cur >= leg.target;
+      if(hit) hits++;
+      el.className = "leg " + (hit ? "ok" : (state==="post" ? "bad" : (state==="in" ? "live" : "pre")));
+      const st = el.querySelector(".leg-state");
+      st.textContent = hit ? "✓ Cumplida" : (state==="post" ? "✗ Fallida" : (state==="in" ? "• En curso" : "• Por jugar"));
+      el.querySelector(".leg-cur").textContent = "lleva " + cur + " de " + leg.target;
+      el.querySelector(".fill").style.width = Math.min(100, leg.target>0 ? cur/leg.target*100 : 0) + "%";
+    });
+    const res = document.getElementById("result-"+bet.id);
+    if(res && state==="in"){ res.className="result live"; res.textContent = hits + " de " + bet.legs.length + " líneas cumplidas"; }
+    if(res && state==="post"){ const w = hits===bet.legs.length; res.className="result "+(w?"win":"lose"); res.textContent = (w?"APUESTA GANADA":"Apuesta perdida") + " · " + hits + " de " + bet.legs.length + " líneas"; }
+    const upd = document.getElementById("updated");
+    if(upd) upd.textContent = "En vivo desde ESPN · última actualización " + new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }catch(e){ /* se quedan los datos horneados */ }
+}
+function refreshAll(){ BETS.forEach(refreshBet); }
+refreshAll();
+setInterval(refreshAll, 30000);
+
+</script>
 </body>
 </html>
