@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="120">
+<title>Tracking de Apuestas</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1420; color: #e8ecf4; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  .updated { color: #93a1bb; font-size: .85rem; margin-bottom: 18px; }
+  .card { background: #171f31; border: 1px solid #26314d; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .card.empty { color: #93a1bb; text-align: center; padding: 28px 16px; }
+  .score { font-size: 1.15rem; font-weight: 700; margin: 6px 0; }
+  .score.pre { font-size: 1rem; color: #c6d2e8; }
+  .score .detail { display: block; font-size: .8rem; font-weight: 400; color: #93a1bb; margin-top: 2px; }
+  .tag { background: #b91c1c; color: #fff; font-size: .65rem; padding: 2px 7px; border-radius: 6px; vertical-align: middle; margin-right: 6px; }
+  .meta { color: #aebbd4; font-size: .88rem; margin: 2px 0; }
+  .result { margin: 10px 0 4px; font-weight: 700; }
+  .result.win { color: #4ade80; }
+  .result.lose { color: #f87171; }
+  .result.live { color: #facc15; }
+  ul.legs { list-style: none; margin: 12px 0 0; padding: 0; }
+  .leg { border-top: 1px solid #26314d; padding: 10px 0; }
+  .leg-top { display: flex; justify-content: space-between; gap: 10px; }
+  .leg-name { font-weight: 600; }
+  .leg-state { font-size: .8rem; white-space: nowrap; }
+  .leg.ok .leg-state { color: #4ade80; }
+  .leg.bad .leg-state { color: #f87171; }
+  .leg.live .leg-state { color: #facc15; }
+  .leg.pre .leg-state { color: #93a1bb; }
+  .leg-sub { color: #aebbd4; font-size: .85rem; margin-top: 2px; }
+  .bar { height: 6px; background: #26314d; border-radius: 3px; margin-top: 7px; overflow: hidden; }
+  .fill { height: 100%; background: #3b82f6; border-radius: 3px; }
+  .leg.ok .fill { background: #22c55e; }
+  .leg.bad .fill { background: #ef4444; }
+  footer { color: #67748f; font-size: .78rem; text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tracking de Apuestas</h1>
+  <div class="updated">Actualizado: 07/12/2026 15:46 (hora de Ecuador) · se refresca solo cada 2 minutos</div>
+
+    <section class="card">
+      <h2>Dallas Cowboys @ Seattle Seahawks</h2>
+      <div class="score pre">DAL @ SEA · 7 dic 20:15 (Ecuador)</div>
+      <div class="meta">Betcris · 5 Leg Same Game Parlay</div>
+      <div class="meta">Apostado $10.00 · Cuota 6.82 · Gana $68.20</div>
+      
+      <ul class="legs">
+      <li class="leg pre">
+        <div class="leg-top">
+          <span class="leg-name">Emanuel Wilson</span>
+          <span class="leg-state">• Por jugar</span>
+        </div>
+        <div class="leg-sub">Rushing Yards · 11+ &nbsp;·&nbsp; lleva — de 11</div>
+        <div class="bar"><div class="fill" style="width:0%"></div></div>
+      </li>
+      <li class="leg pre">
+        <div class="leg-top">
+          <span class="leg-name">Sam Darnold</span>
+          <span class="leg-state">• Por jugar</span>
+        </div>
+        <div class="leg-sub">Passing Yards · 226+ &nbsp;·&nbsp; lleva — de 226</div>
+        <div class="bar"><div class="fill" style="width:0%"></div></div>
+      </li>
+      <li class="leg pre">
+        <div class="leg-top">
+          <span class="leg-name">Zach Charbonnet</span>
+          <span class="leg-state">• Por jugar</span>
+        </div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; lleva — de 1</div>
+        <div class="bar"><div class="fill" style="width:0%"></div></div>
+      </li>
+      <li class="leg pre">
+        <div class="leg-top">
+          <span class="leg-name">George Pickens</span>
+          <span class="leg-state">• Por jugar</span>
+        </div>
+        <div class="leg-sub">Receptions · 5+ &nbsp;·&nbsp; lleva — de 5</div>
+        <div class="bar"><div class="fill" style="width:0%"></div></div>
+      </li>
+      <li class="leg pre">
+        <div class="leg-top">
+          <span class="leg-name">Jaxon Smith-Njigba</span>
+          <span class="leg-state">• Por jugar</span>
+        </div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; lleva — de 1</div>
+        <div class="bar"><div class="fill" style="width:0%"></div></div>
+      </li>
+      </ul>
+    </section>
+  <footer>Datos en vivo de ESPN · página generada automáticamente</footer>
+</main>
+</body>
+</html>
