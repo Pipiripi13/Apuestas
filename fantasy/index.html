@@ -112,9 +112,10 @@ async function load(){
     const weeksLeft = Math.max(0, pStart-1-week); // full weeks after current
     // status: clinched / alive / out (wins-based, pf tiebreak approx)
     rows.forEach(t=>{
-      const minW=t.pw, maxW=t.pw+weeksLeft;
-      const canPass = rows.filter(o=>o.id!==t.id && (o.pw+weeksLeft)>minW).length;
-      const alreadyAbove = rows.filter(o=>o.id!==t.id && o.pw>maxW).length;
+      const minW=t.pw, maxW=t.pw+weeksLeft, myPF=t.pf+t.p13;
+      // un rival puede superarte si alcanza más victorias, o empata en victorias y puede pasarte en puntos (margen ~160 por semana restante)
+      const canPass = rows.filter(o=>o.id!==t.id && ((o.pw+weeksLeft)>minW || ((o.pw+weeksLeft)===minW && (o.pf+o.p13)+160*weeksLeft>myPF))).length;
+      const alreadyAbove = rows.filter(o=>o.id!==t.id && (o.pw>maxW || (o.pw===maxW && (o.pf+o.p13)>myPF+160*weeksLeft))).length;
       t.status = alreadyAbove>=pTeams ? "out" : (canPass<pTeams ? "ok" : "mid");
     });
 
