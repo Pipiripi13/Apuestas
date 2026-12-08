@@ -56,6 +56,15 @@
   .err{background:rgba(248,113,113,.12);border:1px solid var(--red);border-radius:12px;padding:14px;font-size:14px;display:none;margin-bottom:12px}
   .note{color:var(--mut);font-size:12px;line-height:1.55;margin-top:12px}
   .load{color:var(--mut);text-align:center;padding:24px;font-size:14px}
+  .spbtn{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 14px;font-size:15px;cursor:pointer;margin-bottom:14px;text-align:left}
+  .spbtn.on{background:rgba(251,191,36,.14);border-color:var(--yel);color:var(--yel)}
+  body.nospoiler .sc .v{visibility:hidden}
+  body.nospoiler .tag.w,body.nospoiler .tag.l,body.nospoiler .tag.t{display:none}
+  body.nospoiler .meta.diffline,body.nospoiler .meta.projline{display:none}
+  body.nospoiler .pl .pt{display:none}
+  body.nospoiler .pl .projtxt{display:none}
+  body.nospoiler .dethead .dpts{display:none}
+  body.nospoiler .stat b{visibility:hidden}
 </style>
 </head>
 <body>
@@ -66,6 +75,7 @@
     <input id="user" type="text" placeholder="Usuario de Sleeper (ej. pipiripi)" autocapitalize="none" autocomplete="off">
     <button id="go">Ver</button>
   </div>
+  <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
   <div class="err" id="err"></div>
   <div class="strip" id="strip" style="display:none">
     <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
@@ -81,7 +91,22 @@
 const API="https://api.sleeper.app/v1";
 const $=id=>document.getElementById(id);
 const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
-let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null;
+let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null;
+let NOSPOILER=localStorage.getItem("noSpoiler")==="1";
+function renderCards(){
+  const cards=[...CARDS];
+  if(NOSPOILER) cards.sort((a,b)=>a.lg.name.localeCompare(b.lg.name));
+  else cards.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff));
+  $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,WEEK)).join("")||'<div class="load">Sin partidos esta semana.</div>';
+  cards.forEach((c,i)=>{ const btn=$("btn"+i); if(btn) btn.onclick=()=>toggleDetail(c,i); });
+  if(NOSPOILER) cards.forEach((c,i)=>toggleDetail(c,i));
+}
+function applySpoiler(){
+  document.body.classList.toggle("nospoiler",NOSPOILER);
+  $("spoilerBtn").classList.toggle("on",NOSPOILER);
+  $("spoilerState").textContent=NOSPOILER?"activado":"apagado";
+  $("spoilerBtn").firstChild.textContent=NOSPOILER?"🙈 Sin spoilers: ":"👀 Sin spoilers: ";
+}
 
 async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http "+r.status);return r.json();}
 async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
@@ -126,7 +151,8 @@ async function loadTeamStates(week,season){
         const elapsed=(per-1)*15+(15-cm);
         rem=Math.max(0,Math.min(1,1-elapsed/60));
       }
-      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]={state:st,rem}; });
+      const kick=ev.date?new Date(ev.date).toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Guayaquil"}):"";
+      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]={state:st,rem,kick}; });
     });
   }catch(e){ TEAMSTATE={}; }
 }
@@ -181,15 +207,12 @@ async function loadUser(username){
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
       }catch(e){ /* skip league */ }
     }
-    cards.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff));
+    CARDS=cards; WEEK=week;
     const wins=cards.filter(c=>c.status==="w").length, losses=cards.filter(c=>c.status==="l").length;
     const pts=cards.reduce((s,c)=>s+(c.myM.points||0),0);
     $("strip").style.display="grid";
     $("sLigas").textContent=cards.length; $("sWin").textContent=wins; $("sLose").textContent=losses; $("sPts").textContent=f1(pts);
-    $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,week)).join("")||'<div class="load">Sin partidos esta semana.</div>';
-    cards.forEach((c,i)=>{
-      const btn=$("btn"+i); if(btn) btn.onclick=()=>toggleDetail(c,i);
-    });
+    renderCards();
     $("upd").textContent="En vivo · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
     $("err").style.display="block";
@@ -221,11 +244,11 @@ function cardHtml(c,i,week){
     <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
     <div class="vs">
       <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
-      <div class="sc"><span class="${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="${c.status==="l"?"win":"lose"}">${opPts}</span></div>
+      <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span></div>
       <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
     </div>
-    <div class="meta"><span>${diffTxt}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
-    ${c.myProj!=null?`<div class="meta"><span>Proyección final: <b style="color:var(--txt)">${f1(c.myProj)}</b>${c.opProj!=null?` vs <b style="color:var(--txt)">${f1(c.opProj)}</b> · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span></div>`:""}
+    <div class="meta diffline"><span>${diffTxt}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
+    ${c.myProj!=null?`<div class="meta projline"><span>Proyección final: <b style="color:var(--txt)">${f1(c.myProj)}</b>${c.opProj!=null?` vs <b style="color:var(--txt)">${f1(c.opProj)}</b> · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span></div>`:""}
     <button class="btn" id="btn${i}">Ver titulares</button>
     <div class="det" id="det${i}"></div>
   </div>`;
@@ -250,9 +273,10 @@ async function toggleDetail(c,i){
       const cls=st==="in"?"live":(st==="pre"?"pre":"final");
       const stTxt=st==="in"?'<span class="st-live"><span class="dot"></span>en vivo</span>':(st==="pre"?'<span class="st-pre">por jugar</span>':'<span class="st-final">final</span>');
       const pj=projPts(pid,c.lg.scoring_settings||{});
-      return `<div class="pl ${cls}"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt} · proy. ${f1(pj)}</span></span><span class="pt">${f1(pts)}</span></div>`;
+      const kickTxt=ts&&ts.kick?` · ${ts.kick}`:"";
+      return `<div class="pl ${cls}"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""}${kickTxt} · ${stTxt}<span class="projtxt"> · proy. ${f1(pj)}</span></span></span><span class="pt">${f1(pts)}</span></div>`;
     }).join("");
-    return `<div style="font-weight:700;font-size:13px;margin:6px 0 4px">${title} — ${f1(m.points)}</div>`+rows;
+    return `<div class="dethead" style="font-weight:700;font-size:13px;margin:6px 0 4px">${title}<span class="dpts"> — ${f1(m.points)}</span></div>`+rows;
   };
   det.innerHTML=list(c.myM,c.myName.name)+(c.opp.m?list(c.opp.m,c.opp.name):"");
   $("btn"+i).textContent="Ocultar titulares";
@@ -268,6 +292,12 @@ function start(){
 }
 $("go").onclick=start;
 $("user").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
+$("spoilerBtn").onclick=()=>{
+  NOSPOILER=!NOSPOILER;
+  localStorage.setItem("noSpoiler",NOSPOILER?"1":"0");
+  applySpoiler(); renderCards();
+};
+applySpoiler();
 const q=new URLSearchParams(location.search).get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
 $("user").value=q; start();
 </script>
