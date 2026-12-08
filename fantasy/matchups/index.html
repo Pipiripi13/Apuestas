@@ -79,8 +79,11 @@ async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http 
 async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
 async function loadProjections(week,season){
   if(PROJ) return PROJ;
-  const d=await get(`/projections/nfl/${season}/${week}?season_type=regular`);
-  PROJ={}; (d||[]).forEach(e=>{ if(e.player_id) PROJ[e.player_id]=e.stats||{}; });
+  try{
+    const r=await fetch(`https://api.sleeper.app/projections/nfl/${season}/${week}?season_type=regular`);
+    const d=await r.json();
+    PROJ={}; (d||[]).forEach(e=>{ if(e.player_id) PROJ[e.player_id]=e.stats||{}; });
+  }catch(e){ PROJ={}; }
   return PROJ;
 }
 function projPts(pid,scoring){
