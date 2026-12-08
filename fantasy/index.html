@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 Angry Men — Llaves de Playoffs en vivo</title>
+<style>
+  :root{--bg:#0b1220;--card:#141d31;--card2:#1a2742;--line:#263453;--txt:#eef2fb;--mut:#93a3c4;--acc:#38bdf8;--grn:#34d399;--yel:#fbbf24;--red:#f87171;--me:#f472b6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 12px 40px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px;letter-spacing:.3px}
+  .sub{color:var(--mut);font-size:13px;margin:4px 0 14px}
+  .live{color:var(--grn);font-weight:600}
+  h2{font-size:15px;margin:22px 0 10px;color:var(--acc);text-transform:uppercase;letter-spacing:.8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--mut);text-align:left;font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase}
+  td{padding:7px 4px;border-bottom:1px solid #1c2947}
+  tr.me td{background:rgba(244,114,182,.08)}
+  .seed{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--card2);align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  .seed.in{background:var(--acc);color:#06263a}
+  .tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap}
+  .tag.ok{background:rgba(52,211,153,.15);color:var(--grn)}
+  .tag.mid{background:rgba(251,191,36,.15);color:var(--yel)}
+  .tag.out{background:rgba(248,113,113,.13);color:var(--red)}
+  .tag.me{background:rgba(244,114,182,.18);color:var(--me)}
+  .match{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #1c2947}
+  .match:last-child{border-bottom:none}
+  .tm{flex:1;min-width:0}
+  .tm .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tm .ow{color:var(--mut);font-size:11px}
+  .tm.r{text-align:right}
+  .sc{font-weight:800;font-size:16px;min-width:52px;text-align:center}
+  .sc small{display:block;font-size:10px;color:var(--mut);font-weight:600}
+  .win{color:var(--grn)} .lose{color:var(--mut)}
+  .bracket{display:grid;grid-template-columns:1fr;gap:10px}
+  .round{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .round h3{font-size:13px;color:var(--acc);margin-bottom:10px;text-transform:uppercase;letter-spacing:.6px}
+  .slot{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+  .slot:last-child{margin-bottom:0}
+  .slot .sd{color:var(--mut);font-size:11px;font-weight:700;margin-right:8px}
+  .slot .vs{color:var(--mut);font-size:11px;font-weight:700}
+  .slot .rc{color:var(--mut);font-size:12px}
+  .bye{border:1px dashed var(--line);background:transparent}
+  .note{color:var(--mut);font-size:12px;line-height:1.55;margin-top:10px}
+  .err{background:rgba(248,113,113,.12);border:1px solid var(--red);border-radius:12px;padding:14px;font-size:14px;display:none}
+  @media(min-width:640px){.bracket{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏆 12 Angry Men</h1>
+  <div class="sub">Llaves de playoffs en vivo · <span class="live" id="upd">cargando…</span></div>
+  <div class="err" id="err"></div>
+
+  <h2>Si la semana terminara ahora</h2>
+  <div class="bracket" id="bracket"></div>
+  <p class="note">Llaves armadas con la tabla proyectada en vivo (resultados parciales de la semana en curso). Clasifican 7: el #1 descansa en cuartos. Playoffs desde la semana 15.</p>
+
+  <h2>Tabla en vivo</h2>
+  <div class="card"><table id="tabla"></table></div>
+
+  <h2 id="hMatch">Partidos de la semana</h2>
+  <div class="card" id="matchups"></div>
+
+  <h2 id="hNext">La próxima semana decide</h2>
+  <div class="card" id="nextweek"></div>
+  <p class="note">Datos en vivo desde la API pública de Sleeper, actualizados en tu navegador cada 60 segundos. Desempates por puntos a favor (aproximado mientras la semana sigue en juego).</p>
+</div>
+
+<script>
+const LEAGUE = "1337637538172506112";
+const MY_ROSTER = 12; // Lalaland (pipiripi)
+const API = "https://api.sleeper.app/v1";
+const $ = id => document.getElementById(id);
+
+async function get(p){ const r = await fetch(API+p); if(!r.ok) throw new Error(p); return r.json(); }
+const f1 = n => (Math.round(n*10)/10).toFixed(1);
+
+async function load(){
+  try{
+    const [state, league, rosters, users] = await Promise.all([
+      get("/state/nfl"), get("/league/"+LEAGUE), get("/league/"+LEAGUE+"/rosters"), get("/league/"+LEAGUE+"/users")
+    ]);
+    const week = state.week;
+    const pStart = league.settings.playoff_week_start;
+    const pTeams = league.settings.playoff_teams;
+    const [mCur, mNext] = await Promise.all([
+      get("/league/"+LEAGUE+"/matchups/"+week),
+      week+1 < pStart ? get("/league/"+LEAGUE+"/matchups/"+(week+1)) : Promise.resolve([])
+    ]);
+    const uname = {}; users.forEach(u=>{ uname[u.user_id] = {name:(u.metadata&&u.metadata.team_name)||u.display_name, owner:u.display_name}; });
+    const T = {};
+    rosters.forEach(r=>{
+      const s=r.settings, u=uname[r.owner_id]||{name:"Equipo "+r.roster_id,owner:""};
+      T[r.roster_id]={id:r.roster_id,name:u.name,owner:u.owner,w:s.wins,l:s.losses,t:s.ties,
+        pf:s.fpts+(s.fpts_decimal||0)/100, pw:s.wins, pl:s.losses, p13:0, live:null};
+    });
+    // live week results
+    const byM={}; mCur.forEach(m=>{ (byM[m.matchup_id]=byM[m.matchup_id]||[]).push(m); });
+    Object.values(byM).forEach(pair=>{
+      if(pair.length!==2) return;
+      const [a,b]=pair;
+      T[a.roster_id].p13=a.points; T[b.roster_id].p13=b.points;
+      if(a.points>b.points){ T[a.roster_id].pw++; T[b.roster_id].pl++; T[a.roster_id].live="W"; T[b.roster_id].live="L"; }
+      else if(b.points>a.points){ T[b.roster_id].pw++; T[a.roster_id].pl++; T[b.roster_id].live="W"; T[a.roster_id].live="L"; }
+      else { T[a.roster_id].live="T"; T[b.roster_id].live="T"; }
+    });
+    const rows = Object.values(T).sort((x,y)=> (y.pw-x.pw) || ((y.pf+y.p13)-(x.pf+x.p13)));
+    rows.forEach((t,i)=> t.seed=i+1);
+    const weeksLeft = Math.max(0, pStart-1-week); // full weeks after current
+    // status: clinched / alive / out (wins-based, pf tiebreak approx)
+    rows.forEach(t=>{
+      const minW=t.pw, maxW=t.pw+weeksLeft;
+      const canPass = rows.filter(o=>o.id!==t.id && (o.pw+weeksLeft)>minW).length;
+      const alreadyAbove = rows.filter(o=>o.id!==t.id && o.pw>maxW).length;
+      t.status = alreadyAbove>=pTeams ? "out" : (canPass<pTeams ? "ok" : "mid");
+    });
+
+    // bracket
+    const S = n => rows[n-1];
+    const slot = (a,b)=>`<div class="slot"><span><span class="sd">#${a.seed}</span>${a.name}${a.id===MY_ROSTER?' <span class="tag me">TÚ</span>':''}</span><span class="vs">vs</span><span><span class="sd">#${b.seed}</span>${b.name}${b.id===MY_ROSTER?' <span class="tag me">TÚ</span>':''}</span></div>`;
+    const slotTbd = (label)=>`<div class="slot"><span>${label}</span><span class="vs">vs</span><span>por definir</span></div>`;
+    $("bracket").innerHTML = `
+      <div class="round"><h3>Cuartos · Semana ${pStart}</h3>
+        <div class="slot bye"><span><span class="sd">#1</span>${S(1).name}${S(1).id===MY_ROSTER?' <span class="tag me">TÚ</span>':''}</span><span class="rc">descansa</span></div>
+        ${slot(S(2),S(7))}${slot(S(3),S(6))}${slot(S(4),S(5))}
+      </div>
+      <div class="round"><h3>Semifinales · Semana ${pStart+1}</h3>
+        ${slotTbd("#1 "+S(1).name+" vs ganador 4v5")}
+        ${slotTbd("Ganador 2v7 vs ganador 3v6")}
+      </div>
+      <div class="round"><h3>Final · Semana ${pStart+2}</h3>
+        ${slotTbd("Ganadores de semifinales")}
+      </div>`;
+
+    // table
+    const tagTxt={ok:"Clasificado",mid:"En la pelea",out:"Eliminado"};
+    $("tabla").innerHTML = "<tr><th>#</th><th>Equipo</th><th>Récord*</th><th>Pts favor</th><th>Estado</th></tr>" +
+      rows.map(t=>`<tr class="${t.id===MY_ROSTER?'me':''}"><td><span class="seed ${t.seed<=pTeams?'in':''}">${t.seed}</span></td>
+        <td><b>${t.name}</b>${t.id===MY_ROSTER?' <span class="tag me">TÚ</span>':''}<br><span style="color:var(--mut);font-size:11px">${t.owner}</span></td>
+        <td>${t.pw}-${t.pl}${t.live?` <span style="color:var(--mut)">(${t.live} hoy)</span>`:''}</td>
+        <td>${f1(t.pf+t.p13)}</td><td><span class="tag ${t.status}">${tagTxt[t.status]}</span></td></tr>`).join("") +
+      `<tr><td colspan="5" style="color:var(--mut);font-size:11px">* Récord proyectado con los resultados en vivo de la semana ${week}.</td></tr>`;
+
+    // current matchups
+    $("hMatch").textContent = "Partidos de la semana "+week+" (en vivo)";
+    $("matchups").innerHTML = Object.values(byM).filter(p=>p.length===2).map(pair=>{
+      const [a,b]=pair, A=T[a.roster_id], B=T[b.roster_id];
+      const aw=a.points>b.points, bw=b.points>a.points;
+      return `<div class="match"><div class="tm"><div class="nm">${A.name}</div><div class="ow">#${A.seed} · ${A.pw}-${A.pl}</div></div>
+        <div class="sc"><span class="${aw?'win':'lose'}">${f1(a.points)}</span><small>vs</small><span class="${bw?'win':'lose'}">${f1(b.points)}</span></div>
+        <div class="tm r"><div class="nm">${B.name}</div><div class="ow">#${B.seed} · ${B.pw}-${B.pl}</div></div></div>`;
+    }).join("");
+
+    // next week
+    if(mNext.length){
+      $("hNext").textContent = "Semana "+(week+1)+": la última de la fase regular";
+      const byN={}; mNext.forEach(m=>{ (byN[m.matchup_id]=byN[m.matchup_id]||[]).push(m); });
+      $("nextweek").innerHTML = Object.values(byN).filter(p=>p.length===2).map(pair=>{
+        const A=T[pair[0].roster_id], B=T[pair[1].roster_id];
+        const stake = (A.seed<=pTeams+2 && B.seed<=pTeams+2) ? " · duelo directo por un cupo" : "";
+        return `<div class="match"><div class="tm"><div class="nm">${A.name}</div><div class="ow">#${A.seed} · ${A.pw}-${A.pl}</div></div>
+          <div class="sc"><small>vs</small></div>
+          <div class="tm r"><div class="nm">${B.name}</div><div class="ow">#${B.seed} · ${B.pw}-${B.pl}${stake}</div></div></div>`;
+      }).join("");
+    } else { $("hNext").style.display="none"; $("nextweek").style.display="none"; }
+
+    $("upd").textContent = "En vivo desde Sleeper · actualizado " + new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    $("err").style.display="none";
+  }catch(e){
+    $("err").style.display="block";
+    $("err").textContent = "No se pudieron cargar los datos de Sleeper. Reintentando…";
+  }
+}
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
