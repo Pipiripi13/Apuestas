@@ -153,6 +153,7 @@ async function loadTeamStates(week,season){
       }
       const kick=ev.date?new Date(ev.date).toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Guayaquil"}):"";
       (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]={state:st,rem,kick}; });
+      if(TEAMSTATE["WSH"]&&!TEAMSTATE["WAS"]) TEAMSTATE["WAS"]=TEAMSTATE["WSH"];
     });
   }catch(e){ TEAMSTATE={}; }
 }
