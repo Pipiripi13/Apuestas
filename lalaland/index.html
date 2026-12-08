@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lalaland · Pro Clubs</title>
+<meta name="theme-color" content="#0b1e3f">
+<link rel="icon" href="icons/icon.svg">
+<style>
+:root{--bg:#0b1220;--card:#111c33;--card2:#16233f;--line:#223356;--txt:#e8eef7;--mut:#8fa3c0;--acc:#38bdf8;--grn:#4ade80;--red:#f87171;--yel:#facc15;--blue:#2563eb}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:16px 12px 40px;max-width:900px;margin:0 auto}
+.hero{background:linear-gradient(135deg,#0b1e3f 55%,#2563eb 56%,#1d4ed8 68%,#0b1e3f 69%);border:1px solid var(--line);border-radius:16px;padding:20px 16px;margin-bottom:14px;text-align:center}
+.hero h1{font-size:30px;letter-spacing:1px}
+.hero .sub{color:var(--mut);font-size:13px;margin-top:4px}
+.strip{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:19px}
+.stat span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+h2{font-size:16px;margin:18px 0 10px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:640px){.cards{grid-template-columns:1fr 1fr 1fr}}
+.award{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.award .t{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.award .n{font-size:17px;font-weight:800;margin:4px 0 2px}
+.award .v{font-size:13px;color:var(--acc);font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+th{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:9px 6px;text-align:right;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left}
+th.on{color:var(--acc)}
+td{padding:8px 6px;text-align:right;border-bottom:1px solid #1c2947;white-space:nowrap}
+td:first-child{text-align:left;white-space:normal}
+tr:last-child td{border-bottom:none}
+.pname{font-weight:700}
+.psub{color:var(--mut);font-size:11px}
+.posb{font-size:9px;font-weight:800;padding:2px 5px;border-radius:5px;margin-right:5px;vertical-align:1px}
+.pos-f{background:rgba(248,113,113,.18);color:#fca5a5}
+.pos-m{background:rgba(56,189,248,.16);color:#7dd3fc}
+.pos-d{background:rgba(74,222,128,.15);color:#86efac}
+.pos-g{background:rgba(250,204,21,.15);color:#fde68a}
+.form{display:inline-flex;gap:2px;align-items:flex-end;height:16px;vertical-align:middle}
+.form i{display:block;width:4px;background:var(--acc);border-radius:1px}
+.match{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.mtop{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.mscore{font-weight:800;font-size:17px}
+.res{font-weight:800;padding:2px 8px;border-radius:6px;font-size:12px}
+.res.w{background:rgba(74,222,128,.15);color:var(--grn)}
+.res.d{background:rgba(250,204,21,.15);color:var(--yel)}
+.res.l{background:rgba(248,113,113,.15);color:var(--red)}
+.mdate{color:var(--mut);font-size:11px}
+.mdet{display:none;margin-top:10px;border-top:1px solid #1c2947;padding-top:8px}
+.mdet.open{display:block}
+.mrow{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+.mrow .r{color:var(--acc);font-weight:700}
+.mbtn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;margin-top:8px}
+.foot{color:var(--mut);font-size:11px;text-align:center;margin-top:22px;line-height:1.6}
+.live-note{font-size:11px;color:var(--mut);text-align:center;margin-bottom:12px}
+.live-note b{color:var(--grn)}
+</style></head><body>
+<div class="hero">
+  <h1>🔵 LALALAND</h1>
+  <div class="sub" id="heroSub"></div>
+</div>
+<div class="live-note" id="liveNote"></div>
+<div class="strip" id="strip"></div>
+<h2>🏆 Destacados</h2>
+<div class="cards" id="awards"></div>
+<h2>👥 Plantel <span style="color:var(--mut);font-size:12px;font-weight:400">(toca una columna para ordenar)</span></h2>
+<table id="squad"><thead><tr id="shead"></tr></thead><tbody id="sbody"></tbody></table>
+<h2>⚽ Últimos partidos</h2>
+<div id="matches"></div>
+<div class="foot">Datos de la API pública de EA Pro Clubs · FC 27<br><span id="upd"></span></div>
+<script>
+const BAKED = {"club": {"bestDivision": 1, "cleanSheets": 57, "clubId": "107222", "currentDivision": 2, "gamesPlayed": 204, "gamesPlayedPlayoff": 25, "goals": 462, "goalsAgainst": 319, "losses": 57, "name": "Lalaland", "points": 166, "promotions": 7, "relegations": 2, "stadName": "Estadio de Vall", "ties": 30, "wins": 117}, "members": [{"assists": 184, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "gamesPlayed": 344, "goals": 217, "manOfTheMatch": 25, "name": "trompas666", "passSuccessRate": 76, "passesMade": 4956, "pos": "forward", "prevGoals": [3, 3, 4, 4, 3, 1, 3, 2, 2, 3, 3], "proName": "Pelé", "proOverall": 84, "ratingAve": 7.4, "redCards": 3, "shotSuccessRate": 45, "tackleSuccessRate": 45, "tacklesMade": 321, "winRate": 59}, {"assists": 4, "cleanSheetsDef": 17, "cleanSheetsGK": 0, "gamesPlayed": 162, "goals": 2, "manOfTheMatch": 5, "name": "lcreverendo", "passSuccessRate": 82, "passesMade": 1504, "pos": "defender", "prevGoals": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], "proName": "reverendo", "proOverall": 87, "ratingAve": 7.0, "redCards": 1, "shotSuccessRate": 10, "tackleSuccessRate": 32, "tacklesMade": 174, "winRate": 56}, {"assists": 2, "cleanSheetsDef": 31, "cleanSheetsGK": 0, "gamesPlayed": 191, "goals": 2, "manOfTheMatch": 7, "name": "CH3LlTO", "passSuccessRate": 84, "passesMade": 2476, "pos": "defender", "prevGoals": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], "proName": "Chelito", "proOverall": 83, "ratingAve": 7.0, "redCards": 1, "shotSuccessRate": 8, "tackleSuccessRate": 35, "tacklesMade": 199, "winRate": 59}, {"assists": 1, "cleanSheetsDef": 0, "cleanSheetsGK": 0, "gamesPlayed": 27, "goals": 0, "manOfTheMatch": 0, "name": "damiaan666", "passSuccessRate": 84, "passesMade": 240, "pos": "midfielder", "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "proName": "Damian", "proOverall": 76, "ratingAve": 6.9, "redCards": 0, "shotSuccessRate": 0, "tackleSuccessRate": 56, "tacklesMade": 22, "winRate": 62}, {"assists": 24, "cleanSheetsDef": 10, "cleanSheetsGK": 1, "gamesPlayed": 216, "goals": 18, "manOfTheMatch": 2, "name": "XdaamiaanX", "passSuccessRate": 81, "passesMade": 2384, "pos": "forward", "prevGoals": [1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0], "proName": "damian", "proOverall": 80, "ratingAve": 6.9, "redCards": 1, "shotSuccessRate": 26, "tackleSuccessRate": 44, "tacklesMade": 183, "winRate": 55}, {"assists": 31, "cleanSheetsDef": 2, "cleanSheetsGK": 0, "gamesPlayed": 207, "goals": 20, "manOfTheMatch": 15, "name": "Eduardojan91", "passSuccessRate": 80, "passesMade": 3081, "pos": "midfielder", "prevGoals": [0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0], "proName": "Moinho", "proOverall": 85, "ratingAve": 7.2, "redCards": 0, "shotSuccessRate": 28, "tackleSuccessRate": 24, "tacklesMade": 303, "winRate": 59}, {"assists": 181, "cleanSheetsDef": 0, "cleanSheetsGK": 0, "gamesPlayed": 418, "goals": 437, "manOfTheMatch": 102, "name": "jcmj21", "passSuccessRate": 82, "passesMade": 4891, "pos": "forward", "prevGoals": [3, 3, 8, 9, 5, 7, 9, 2, 10, 5, 7], "proName": "PUKA", "proOverall": 88, "ratingAve": 7.6, "redCards": 0, "shotSuccessRate": 40, "tackleSuccessRate": 34, "tacklesMade": 289, "winRate": 57}, {"assists": 52, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "gamesPlayed": 172, "goals": 101, "manOfTheMatch": 15, "name": "jamoles90", "passSuccessRate": 80, "passesMade": 3251, "pos": "forward", "prevGoals": [6, 6, 3, 6, 2, 4, 1, 0, 2, 5, 1], "proName": "Tarrineitor", "proOverall": 81, "ratingAve": 7.5, "redCards": 1, "shotSuccessRate": 37, "tackleSuccessRate": 24, "tacklesMade": 203, "winRate": 60}, {"assists": 7, "cleanSheetsDef": 8, "cleanSheetsGK": 4, "gamesPlayed": 164, "goals": 8, "manOfTheMatch": 5, "name": "Guabafed1", "passSuccessRate": 80, "passesMade": 1601, "pos": "defender", "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], "proName": "G. DaCat", "proOverall": 86, "ratingAve": 6.8, "redCards": 0, "shotSuccessRate": 27, "tackleSuccessRate": 24, "tacklesMade": 190, "winRate": 54}, {"assists": 1, "cleanSheetsDef": 3, "cleanSheetsGK": 0, "gamesPlayed": 57, "goals": 0, "manOfTheMatch": 3, "name": "raftok90", "passSuccessRate": 84, "passesMade": 729, "pos": "midfielder", "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "proName": "Clancker", "proOverall": 82, "ratingAve": 7.2, "redCards": 1, "shotSuccessRate": 0, "tackleSuccessRate": 23, "tacklesMade": 84, "winRate": 54}, {"assists": 175, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "gamesPlayed": 282, "goals": 100, "manOfTheMatch": 45, "name": "fmenendezy", "passSuccessRate": 78, "passesMade": 5014, "pos": "forward", "prevGoals": [2, 2, 0, 1, 4, 2, 2, 3, 2, 0, 2], "proName": "L. Vozinha", "proOverall": 80, "ratingAve": 7.6, "redCards": 20, "shotSuccessRate": 34, "tackleSuccessRate": 20, "tacklesMade": 410, "winRate": 60}, {"assists": 44, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "gamesPlayed": 267, "goals": 48, "manOfTheMatch": 18, "name": "Totinhos27", "passSuccessRate": 85, "passesMade": 4280, "pos": "forward", "prevGoals": [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0], "proName": "Totinho", "proOverall": 81, "ratingAve": 7.2, "redCards": 1, "shotSuccessRate": 44, "tackleSuccessRate": 33, "tacklesMade": 240, "winRate": 57}, {"assists": 185, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "gamesPlayed": 259, "goals": 54, "manOfTheMatch": 28, "name": "pipiripi13", "passSuccessRate": 81, "passesMade": 5209, "pos": "midfielder", "prevGoals": [1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 3], "proName": "Pirindinho", "proOverall": 84, "ratingAve": 7.5, "redCards": 2, "shotSuccessRate": 33, "tackleSuccessRate": 30, "tacklesMade": 292, "winRate": 60}], "matches": []};
+const UPDATED = "07/12/2026 22:00";
+const CLUB_ID = "107222";
+const $=id=>document.getElementById(id);
+const POS={forward:["DEL","pos-f"],midfielder:["MED","pos-m"],defender:["DEF","pos-d"],goalkeeper:["POR","pos-g"]};
+let DATA=BAKED, sortKey="ga", sortDir=-1;
+function render(){
+  const c=DATA.club;
+  $("heroSub").textContent=`División ${c.currentDivision} · Mejor división: ${c.bestDivision} · ${c.stadName||""}`;
+  $("strip").innerHTML=`
+    <div class="stat"><b>${c.wins}-${c.losses}-${c.ties}</b><span>Récord</span></div>
+    <div class="stat"><b>${c.goals}</b><span>Goles</span></div>
+    <div class="stat"><b>${c.goalsAgainst}</b><span>En contra</span></div>
+    <div class="stat"><b>${c.cleanSheets}</b><span>Vallas inv.</span></div>
+    <div class="stat"><b>${c.gamesPlayed}</b><span>Partidos</span></div>`;
+  const ms=DATA.members.map(m=>({...m,ga:m.goals+m.assists}));
+  const top=(k)=>[...ms].sort((a,b)=>b[k]-a[k])[0];
+  const topR=[...ms].filter(m=>m.gamesPlayed>=50).sort((a,b)=>b.ratingAve-a.ratingAve)[0];
+  const wall=[...ms].sort((a,b)=>(b.cleanSheetsDef+b.cleanSheetsGK)-(a.cleanSheetsDef+a.cleanSheetsGK))[0];
+  const aw=[
+    ["Goleador",top("goals"),m=>m.goals+" goles"],
+    ["Asistidor",top("assists"),m=>m.assists+" asistencias"],
+    ["Goles + Asist.",top("ga"),m=>m.ga+" participaciones"],
+    ["Mejor rating",topR,m=>m.ratingAve.toFixed(1)+" prom."],
+    ["Más figura",top("manOfTheMatch"),m=>m.manOfTheMatch+" MOTM"],
+    ["El muro",wall,m=>(m.cleanSheetsDef+m.cleanSheetsGK)+" vallas inv."],
+  ];
+  $("awards").innerHTML=aw.map(([t,m,v])=>`<div class="award"><div class="t">${t}</div><div class="n">${m.proName}</div><div class="v">${v(m)}</div></div>`).join("");
+  renderTable(ms);
+  renderMatches();
+  $("upd").textContent="Actualizado: "+UPDATED;
+}
+const COLS=[["name","Jugador"],["gamesPlayed","PJ"],["goals","G"],["assists","A"],["ga","G+A"],["ratingAve","Rating"],["manOfTheMatch","MOTM"],["proOverall","OVR"],["winRate","% Vic"],["form","Forma"]];
+function renderTable(ms){
+  $("shead").innerHTML=COLS.map(([k,l])=>`<th data-k="${k}" class="${sortKey===k?"on":""}">${l}${sortKey===k?(sortDir<0?" ▾":" ▴"):""}</th>`).join("");
+  document.querySelectorAll("#shead th").forEach(th=>{ th.onclick=()=>{ const k=th.dataset.k; if(k==="form")return; if(sortKey===k)sortDir*=-1; else{sortKey=k;sortDir=k==="name"?1:-1;} renderTable(ms); }; });
+  const rows=[...ms].sort((a,b)=>{ const va=a[sortKey],vb=b[sortKey]; return (typeof va==="string"?va.localeCompare(vb):va-vb)*sortDir; });
+  $("sbody").innerHTML=rows.map(m=>{
+    const p=POS[m.pos]||["—","pos-m"];
+    const form=(m.prevGoals||[]).map(g=>`<i style="height:${3+Math.min(g,10)*1.3}px"></i>`).join("");
+    return `<tr><td><span class="posb ${p[1]}">${p[0]}</span><span class="pname">${m.proName}</span><br><span class="psub">@${m.name}</span></td><td>${m.gamesPlayed}</td><td>${m.goals}</td><td>${m.assists}</td><td><b>${m.ga}</b></td><td>${m.ratingAve.toFixed(1)}</td><td>${m.manOfTheMatch}</td><td>${m.proOverall}</td><td>${m.winRate}%</td><td><span class="form">${form}</span></td></tr>`;
+  }).join("");
+}
+function renderMatches(){
+  const ms=DATA.matches||[];
+  if(!ms.length){ $("matches").innerHTML='<div class="match" style="color:var(--mut)">Sin partidos cargados todavía.</div>'; return; }
+  $("matches").innerHTML=ms.map((m,i)=>{
+    const res=m.goalsFor>m.goalsAgainst?"w":(m.goalsFor<m.goalsAgainst?"l":"d");
+    const resTxt=res==="w"?"Victoria":(res==="l"?"Derrota":"Empate");
+    const det=(m.players||[]).map(p=>`<div class="mrow"><span>${p.proName}</span><span>⚽ ${p.goals} · 🅰️ ${p.assists} · <span class="r">${p.rating}</span></span></div>`).join("");
+    return `<div class="match"><div class="mtop"><span>Lalaland vs <b>${m.opponent}</b></span><span class="mscore">${m.goalsFor} - ${m.goalsAgainst}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px"><span class="mdate">${m.date||""} ${m.type==="playoff"?"· Playoff":""}</span><span class="res ${res}">${resTxt}</span></div>
+    ${det?`<button class="mbtn" onclick="document.getElementById('md${i}').classList.toggle('open')">Detalle del plantel</button><div class="mdet" id="md${i}">${det}</div>`:""}
+    </div>`;
+  }).join("");
+}
+async function tryLive(){
+  try{
+    const r=await fetch(`https://proclubs.ea.com/api/fc/members/stats?platform=common-gen5&clubId=${CLUB_ID}`);
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    if(j&&j.members&&j.members.length){
+      DATA.members=j.members.map(m=>({
+        name:m.name,proName:m.proName,pos:m.favoritePosition,
+        gamesPlayed:+m.gamesPlayed,goals:+m.goals,assists:+m.assists,
+        ratingAve:+m.ratingAve,manOfTheMatch:+m.manOfTheMatch,proOverall:+m.proOverall,
+        winRate:+m.winRate,cleanSheetsDef:+m.cleanSheetsDef,cleanSheetsGK:+m.cleanSheetsGK,
+        redCards:+m.redCards,prevGoals:[m.prevGoals,m.prevGoals1,m.prevGoals2,m.prevGoals3,m.prevGoals4,m.prevGoals5,m.prevGoals6,m.prevGoals7,m.prevGoals8,m.prevGoals9,m.prevGoals10].map(x=>+x||0)
+      }));
+      $("liveNote").innerHTML="<b>● Datos en vivo</b> desde la API de EA";
+      render();
+    }
+  }catch(e){ /* CORS o bloqueo: queda la copia */ }
+}
+render();
+tryLive();
+</script></body></html>
