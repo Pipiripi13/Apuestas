@@ -3,13 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracking de Apuestas</title>
+<meta name="description" content="Sigue tus apuestas deportivas en vivo, línea por línea.">
+<title>Apuestas en vivo — Tracking de Apuestas</title>
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apuestas">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1420; color: #e8ecf4; }
   main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
-  h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  .brand { display: flex; align-items: center; gap: 12px; margin: 8px 0 6px; }
+  .brand img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+  .install { background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: .95rem; font-weight: 700; cursor: pointer; margin: 4px 0 8px; }
+  .install:active { background: #15803d; }
+  .hint { color: #93a1bb; font-size: .82rem; margin: 2px 0 10px; }
   .updated { color: #93a1bb; font-size: .85rem; margin-bottom: 18px; }
   .card { background: #171f31; border: 1px solid #26314d; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
   .card h2 { font-size: 1.05rem; margin: 0 0 8px; }
@@ -42,87 +57,89 @@
 </head>
 <body>
 <main>
-  <h1>Tracking de Apuestas</h1>
-  <div class="updated" id="updated">Actualizado: 07/12/2026 20:13 (hora de Ecuador)</div>
+  <div class="brand"><img src="icons/icon.svg" alt="Logo de Apuestas en vivo" width="48" height="48"><h1>Tracking de Apuestas</h1></div>
+  <button class="install" id="installBtn" hidden>Instalar app</button>
+  <div class="hint" id="installHint">Para bajarla a tu teléfono: menú ⋮ → «Instalar app» o «Agregar a pantalla principal».</div>
+  <div class="updated" id="updated">Actualizado: 07/12/2026 22:28 (hora de Ecuador)</div>
 
     <section class="card">
       <h2>Dallas Cowboys @ Seattle Seahawks</h2>
-      <div class="score pre" id="score-5">DAL @ SEA · 7 dic 20:15 (Ecuador)</div>
+      <div class="score" id="score-5"><span class="tag">EN VIVO</span> DAL 10 — 30 SEA<span class="detail">5:02 - 3rd Quarter</span></div>
       <div class="meta">Betcris · Combinada de 3 Equipos</div>
       <div class="meta">Apostado $200.00 · Cuota 313 · Gana $826.00</div>
-      <div class="result" id="result-5"></div>
+      <div class="result live" id="result-5">0 de 3 líneas cumplidas</div>
       <ul class="legs">
-      <li class="leg pre" id="leg-27">
+      <li class="leg bad" id="leg-27">
         <div class="leg-top">
           <span class="leg-name">AJ Barner</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Total de Recepciones de Pase · Ov 2.5 &nbsp;·&nbsp; <span class="leg-cur">lleva — de 3</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Total de Recepciones de Pase · Ov 2.5 &nbsp;·&nbsp; <span class="leg-cur">lleva 1 de 3</span></div>
+        <div class="bar"><div class="fill" style="width:33%"></div></div>
       </li>
-      <li class="leg pre" id="leg-28">
+      <li class="leg bad" id="leg-28">
         <div class="leg-top">
           <span class="leg-name">Jaxon Smith-Njigba</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Total de Yardas de Recepción · Ov 115.5 &nbsp;·&nbsp; <span class="leg-cur">lleva — de 116</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Total de Yardas de Recepción · Ov 115.5 &nbsp;·&nbsp; <span class="leg-cur">lleva 32 de 116</span></div>
+        <div class="bar"><div class="fill" style="width:28%"></div></div>
       </li>
-      <li class="leg pre" id="leg-29">
+      <li class="leg bad" id="leg-29">
         <div class="leg-top">
           <span class="leg-name">Sam Darnold</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Total de Pases de TD · Ov 1.5 &nbsp;·&nbsp; <span class="leg-cur">lleva — de 2</span></div>
+        <div class="leg-sub">Total de Pases de TD · Ov 1.5 &nbsp;·&nbsp; <span class="leg-cur">lleva 0 de 2</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
       </ul>
     </section>
     <section class="card">
       <h2>Dallas Cowboys @ Seattle Seahawks</h2>
-      <div class="score pre" id="score-4">DAL @ SEA · 7 dic 20:15 (Ecuador)</div>
+      <div class="score" id="score-4"><span class="tag">EN VIVO</span> DAL 10 — 30 SEA<span class="detail">5:02 - 3rd Quarter</span></div>
       <div class="meta">Betcris · 5 Leg Same Game Parlay</div>
       <div class="meta">Apostado $50.00 · Cuota 6.62 · Gana $331.00</div>
-      <div class="result" id="result-4"></div>
+      <div class="result live" id="result-4">2 de 5 líneas cumplidas</div>
       <ul class="legs">
-      <li class="leg pre" id="leg-22">
+      <li class="leg ok" id="leg-22">
         <div class="leg-top">
           <span class="leg-name">Emanuel Wilson</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✓ Cumplida</span>
         </div>
-        <div class="leg-sub">Rushing Yards · 11+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 11</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Rushing Yards · 11+ &nbsp;·&nbsp; <span class="leg-cur">lleva 61 de 11</span></div>
+        <div class="bar"><div class="fill" style="width:100%"></div></div>
       </li>
-      <li class="leg pre" id="leg-23">
+      <li class="leg bad" id="leg-23">
         <div class="leg-top">
           <span class="leg-name">Sam Darnold</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Passing Yards · 226+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 226</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Passing Yards · 226+ &nbsp;·&nbsp; <span class="leg-cur">lleva 137 de 226</span></div>
+        <div class="bar"><div class="fill" style="width:61%"></div></div>
       </li>
-      <li class="leg pre" id="leg-24">
+      <li class="leg ok" id="leg-24">
         <div class="leg-top">
           <span class="leg-name">Zach Charbonnet</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✓ Cumplida</span>
         </div>
-        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 1</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva 2 de 1</span></div>
+        <div class="bar"><div class="fill" style="width:100%"></div></div>
       </li>
-      <li class="leg pre" id="leg-25">
+      <li class="leg bad" id="leg-25">
         <div class="leg-top">
           <span class="leg-name">George Pickens</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Receptions · 5+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 5</span></div>
-        <div class="bar"><div class="fill" style="width:0%"></div></div>
+        <div class="leg-sub">Receptions · 5+ &nbsp;·&nbsp; <span class="leg-cur">lleva 1 de 5</span></div>
+        <div class="bar"><div class="fill" style="width:20%"></div></div>
       </li>
-      <li class="leg pre" id="leg-26">
+      <li class="leg bad" id="leg-26">
         <div class="leg-top">
           <span class="leg-name">Jaxon Smith-Njigba</span>
-          <span class="leg-state">• Por jugar</span>
+          <span class="leg-state">✗ Fallida</span>
         </div>
-        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva — de 1</span></div>
+        <div class="leg-sub">Player To Score 1+ Touchdown · 1+ &nbsp;·&nbsp; <span class="leg-cur">lleva 0 de 1</span></div>
         <div class="bar"><div class="fill" style="width:0%"></div></div>
       </li>
       </ul>
@@ -210,6 +227,27 @@ async function refreshBet(bet){
 function refreshAll(){ BETS.forEach(refreshBet); }
 refreshAll();
 setInterval(refreshAll, 30000);
+let deferredInstall = null;
+const installBtn = document.getElementById("installBtn");
+const installHint = document.getElementById("installHint");
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+if (isStandalone){ if (installBtn) installBtn.hidden = true; if (installHint) installHint.hidden = true; }
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstall = e;
+  if (installBtn && !isStandalone) installBtn.hidden = false;
+});
+if (installBtn) installBtn.addEventListener("click", async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  installBtn.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  if (installBtn) installBtn.hidden = true;
+  if (installHint) installHint.hidden = true;
+});
 
 </script>
 </body>
