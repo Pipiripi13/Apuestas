@@ -232,6 +232,7 @@ const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
 let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null, LEAGUES_DATA=[], PLAYER_INDEX=null;
 let CURRENT_WEEK=null, SELECTED_WEEK=null, CURRENT_USERNAME=null, PROJ_BY_WEEK={}, SEASON=null;
 let SELECTED_LEAGUES=null, LAST_PLAYER_PID=null; // null = todas las ligas
+let FILTER_FOR=null; // usuario para el que ya se cargó el filtro de ligas guardado
 let LOAD_SEQ=0; // guardia contra cargas simultáneas (cambio de semana + refresco)
 let STARTERS_ONLY=true; // filtro «Solo titulares» de la pestaña Jugadores
 function loadStartersOnly(){
@@ -260,9 +261,10 @@ function saveLeagueFilter(){
 function loadLeagueFilter(){
   SELECTED_LEAGUES=null;
   if(!CURRENT_USERNAME) return;
+  FILTER_FOR=CURRENT_USERNAME.toLowerCase();
   try{
     const raw=localStorage.getItem("leagueFilter:"+CURRENT_USERNAME.toLowerCase());
-    if(raw){ const arr=JSON.parse(raw); if(Array.isArray(arr)&&arr.length) SELECTED_LEAGUES=new Set(arr); }
+    if(raw!=null){ const arr=JSON.parse(raw); if(Array.isArray(arr)) SELECTED_LEAGUES=new Set(arr); }
   }catch(e){}
 }
 function renderLeagueFilter(){
@@ -271,7 +273,7 @@ function renderLeagueFilter(){
   if(SELECTED_LEAGUES){
     const ids=new Set(leagues.map(l=>l.league_id));
     SELECTED_LEAGUES=new Set([...SELECTED_LEAGUES].filter(id=>ids.has(id)));
-    if(!SELECTED_LEAGUES.size||SELECTED_LEAGUES.size===leagues.length) SELECTED_LEAGUES=null;
+    if(leagues.length&&SELECTED_LEAGUES.size===leagues.length) SELECTED_LEAGUES=null;
   }
   const selCount=SELECTED_LEAGUES===null?leagues.length:SELECTED_LEAGUES.size;
   $("lgFilterTitle").textContent=`Ligas · ${selCount} de ${leagues.length}`;
@@ -286,6 +288,10 @@ function renderLeagueFilter(){
     if(SELECTED_LEAGUES.size===leagues.length) SELECTED_LEAGUES=null;
     saveLeagueFilter(); renderLeagueFilter(); renderPlayers();
     if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
+    if($("modal").classList.contains("open")&&MODAL_VIEW){ // el refresco no cierra el cuadrito: lo actualiza
+      if(MODAL_VIEW.type==="standings") showStandings(MODAL_VIEW.leagueId,true);
+      else if(MODAL_VIEW.type==="playerLeagues") showPlayerLeagues(MODAL_VIEW.pid,MODAL_VIEW.side);
+    }
   };});
 }
 function weekLabel(w){
@@ -300,17 +306,21 @@ function renderWeekSel(){
   $("weekNext").disabled=SELECTED_WEEK>=MAX_WEEK;
   $("weekNow").style.display=(CURRENT_WEEK!=null&&SELECTED_WEEK!==CURRENT_WEEK)?"block":"none";
 }
-function updateUrl(push=true){
+function buildUrl(){
   const params=new URLSearchParams();
   if(CURRENT_USERNAME) params.set("u",CURRENT_USERNAME);
   if(SELECTED_WEEK&&(CURRENT_WEEK==null||SELECTED_WEEK!==CURRENT_WEEK)) params.set("w",SELECTED_WEEK);
-  const url="?"+params.toString()+"#"+ACTIVE_TAB;
+  return "?"+params.toString()+"#"+ACTIVE_TAB;
+}
+function updateUrl(push=true){
+  const url=buildUrl();
   if(push) history.pushState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",url);
   else history.replaceState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",url);
 }
 function setWeek(w,push=true){
   w=Math.max(1,Math.min(MAX_WEEK,parseInt(w)||CURRENT_WEEK||1));
   if(w===SELECTED_WEEK&&WEEK===w) { renderWeekSel(); return; }
+  closeModal();
   SELECTED_WEEK=w; renderWeekSel();
   if(push) updateUrl(true);
   if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,w);
@@ -389,15 +399,17 @@ async function standingsThrough(L,throughWeek){
   STAND_CACHE[key]=stats;
   return stats;
 }
-async function showStandings(leagueId){
+async function showStandings(leagueId,silent=false){
   const L=LEAGUES_DATA.find(x=>x.lg.league_id===leagueId); if(!L) return;
+  MODAL_VIEW={type:"standings",leagueId};
   const isPast=WEEK<CURRENT_WEEK;
   $("mtitle").textContent=L.lg.name+" · Posiciones"+(isPast?" al cierre de la semana "+WEEK:"");
-  $("mbody").innerHTML='<div class="load">Cargando posiciones…</div>';
+  if(!silent) $("mbody").innerHTML='<div class="load">Cargando posiciones…</div>';
   document.querySelector(".mbox").classList.remove("small");
   openModal();
   let stats=null;
   if(isPast&&L.lg.settings.type!==3){ try{ stats=await standingsThrough(L,WEEK); }catch(e){ stats=null; } }
+  if(!MODAL_VIEW||MODAL_VIEW.type!=="standings"||MODAL_VIEW.leagueId!==leagueId) return; // se cerró o cambió mientras cargaba
   const pf=r=>stats?stats[r.roster_id].pf:r.settings.fpts+(r.settings.fpts_decimal||0)/100;
   const pa=r=>stats?stats[r.roster_id].pa:(r.settings.fpts_against||0)+((r.settings.fpts_against_decimal||0)/100);
   const rec=r=>stats?`${stats[r.roster_id].w}-${stats[r.roster_id].l}${stats[r.roster_id].t?"-"+stats[r.roster_id].t:""}`:`${r.settings.wins}-${r.settings.losses}${r.settings.ties?"-"+r.settings.ties:""}`;
@@ -526,7 +538,8 @@ function renderPlayers(){
   document.querySelectorAll(".pname .pn[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
 }
 function showPlayerLeagues(pid,side){
-  const r=PLAYERS_VIEW.find(x=>x.pid===pid); if(!r) return;
+  const r=PLAYERS_VIEW.find(x=>x.pid===pid); if(!r){ closeModal(); return; }
+  MODAL_VIEW={type:"playerLeagues",pid,side};
   const items=r[side];
   $("mtitle").textContent=r.name+(side==="fav"?" · A tu favor":" · En contra");
   $("mbody").innerHTML=`<div class="psum2" style="margin-bottom:6px">${items.length} ${items.length===1?"liga":"ligas"} · ${esc(r.pos)} · ${esc(r.team)}</div>`+
@@ -535,7 +548,9 @@ function showPlayerLeagues(pid,side){
   openModal();
 }
 let ACTIVE_TAB="matchups";
+let MODAL_PUSHED=false, MODAL_VIEW=null; // entrada de historial del cuadrito y qué muestra
 function setTab(tab,push=true){
+  if(push&&tab===ACTIVE_TAB){ if(tab==="jugadores") renderPlayers(); return; }
   ACTIVE_TAB=tab;
   $("tabMatchups").classList.toggle("on",tab==="matchups");
   $("tabJugadores").classList.toggle("on",tab==="jugadores");
@@ -545,12 +560,15 @@ function setTab(tab,push=true){
   if(push) updateUrl(true);
 }
 function openModal(){
-  if(!$("modal").classList.contains("open")) history.pushState({tab:ACTIVE_TAB,modal:true},"","#"+ACTIVE_TAB);
+  if(!$("modal").classList.contains("open")){ history.pushState({tab:ACTIVE_TAB,week:SELECTED_WEEK,modal:true},"",buildUrl()); MODAL_PUSHED=true; }
   $("modal").classList.add("open");
 }
-function closeModal(){
+function closeModal(fromPop=false){
+  const wasOpen=$("modal").classList.contains("open");
   $("modal").classList.remove("open");
   document.querySelector(".mbox").classList.remove("small");
+  MODAL_VIEW=null;
+  if(wasOpen&&MODAL_PUSHED){ MODAL_PUSHED=false; if(!fromPop) history.back(); }
 }
 let NOSPOILER=localStorage.getItem("noSpoiler")==="1";
 function renderCards(){
@@ -646,9 +664,8 @@ const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
 async function loadUser(username,weekOverride){
   const mySeq=++LOAD_SEQ;
   const stale=()=>mySeq!==LOAD_SEQ;
-  closeModal();
   $("err").style.display="none";
-  if(CURRENT_USERNAME!==username){ CURRENT_USERNAME=username; loadLeagueFilter(); loadStartersOnly(); renderStartersToggle(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; }
+  if(FILTER_FOR!==username.toLowerCase()){ CURRENT_USERNAME=username; loadLeagueFilter(); loadStartersOnly(); renderStartersToggle(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; closeModal(); }
   $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
   $("playersList").innerHTML='<div class="load">Cargando jugadores…</div>';
   try{
@@ -839,7 +856,7 @@ $("psearch").addEventListener("input",e=>{
   box.querySelectorAll("div[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
 });
 document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
-$("mclose").onclick=closeModal;
+$("mclose").onclick=()=>closeModal();
 $("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("modal").classList.contains("open")) closeModal(); });
 $("tabMatchups").onclick=()=>setTab("matchups");
@@ -856,10 +873,17 @@ $("weekNext").onclick=()=>setWeek((SELECTED_WEEK||CURRENT_WEEK||1)+1);
 $("weekNow").onclick=()=>setWeek(CURRENT_WEEK);
 $("lgAll").onclick=()=>{ SELECTED_LEAGUES=null; saveLeagueFilter(); renderLeagueFilter(); renderPlayers(); if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID); };
 window.addEventListener("popstate",e=>{
-  if($("modal").classList.contains("open")){ closeModal(); return; }
-  const tab=(e.state&&e.state.tab)||(location.hash==="#jugadores"?"jugadores":"matchups");
+  if($("modal").classList.contains("open")){ closeModal(true); return; }
+  const st=e.state||{};
+  if(st.rootTrap){ // vista principal: el gesto de atrás se queda dentro de la app
+    setTab("matchups",false);
+    if(CURRENT_WEEK!=null&&SELECTED_WEEK!==CURRENT_WEEK){ SELECTED_WEEK=CURRENT_WEEK; renderWeekSel(); if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,CURRENT_WEEK); }
+    history.pushState({tab:"matchups",week:SELECTED_WEEK},"",buildUrl());
+    return;
+  }
+  const tab=st.tab||(location.hash==="#jugadores"?"jugadores":"matchups");
   setTab(tab,false);
-  const w=e.state&&e.state.week;
+  const w=st.week;
   if(w&&w!==SELECTED_WEEK){ SELECTED_WEEK=w; renderWeekSel(); if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,w); }
 });
 $("spoilerBtn").onclick=()=>{
@@ -874,7 +898,11 @@ if(wParam>=1&&wParam<=MAX_WEEK) SELECTED_WEEK=wParam;
 setTab(location.hash==="#jugadores"?"jugadores":"matchups",false);
 renderWeekSel();
 const q=params.get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
-$("user").value=q; CURRENT_USERNAME=q; loadStartersOnly(); renderStartersToggle(); updateUrl(false); start();
+$("user").value=q; CURRENT_USERNAME=q; loadStartersOnly(); renderStartersToggle(); updateUrl(false);
+// Entrada raíz: el gesto de atrás desde la vista principal vuelve aquí y se queda en la app.
+history.replaceState({tab:ACTIVE_TAB,week:SELECTED_WEEK,rootTrap:true},"",buildUrl());
+history.pushState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",buildUrl());
+start();
 </script>
 </body>
 </html>
