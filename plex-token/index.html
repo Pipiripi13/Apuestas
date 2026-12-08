@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conectar Plex con Duckie</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #141414; color: #f2f2f2; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+  .sub { color: #bdbdbd; margin: 0 0 20px; line-height: 1.45; }
+  .card { background: #1f1f1f; border: 1px solid #333; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .step { display: flex; gap: 12px; margin: 0 0 14px; line-height: 1.45; }
+  .step:last-child { margin-bottom: 0; }
+  .num { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: #e5a00d; color: #141414; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+  button, a.btn { display: inline-block; width: 100%; text-align: center; padding: 14px 16px; border-radius: 10px; border: 0; font-size: 1.05rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .primary { background: #e5a00d; color: #141414; }
+  .ghost { background: #2b2b2b; color: #f2f2f2; border: 1px solid #444; }
+  button:disabled { opacity: .5; cursor: default; }
+  .code { font-size: 2.6rem; letter-spacing: .35em; font-weight: 800; text-align: center; margin: 10px 0 4px; }
+  .hint { color: #bdbdbd; text-align: center; margin: 0 0 14px; line-height: 1.45; }
+  .qr { display: block; margin: 12px auto; width: 180px; height: 180px; background: #fff; border-radius: 8px; }
+  input[type="text"] { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #444; background: #141414; color: #f2f2f2; font-family: ui-monospace, monospace; font-size: .95rem; margin-bottom: 10px; }
+  .ok { color: #7dd87d; font-weight: 700; }
+  .err { color: #ff8a8a; }
+  .small { color: #9a9a9a; font-size: .88rem; line-height: 1.5; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conectar Plex con Duckie</h1>
+  <p class="sub">Esta página crea tu token de Plex en tu propio navegador. El token nunca sale de tu teléfono excepto cuando tú lo pegas en la página segura de Duckie.</p>
+
+  <div class="card">
+    <div class="step"><div class="num">1</div><div>Toca <strong>Generar código</strong>.</div></div>
+    <div class="step"><div class="num">2</div><div>Abre <strong>plex.tv/link</strong> con tu cuenta Plex y escribe el código de 4 letras.</div></div>
+    <div class="step"><div class="num">3</div><div>Vuelve aquí: tu token aparece solo. Cópialo y pégalo en la página segura que te dejó Duckie en el chat.</div></div>
+  </div>
+
+  <div class="card" id="startCard">
+    <button class="primary" id="genBtn">Generar código</button>
+    <p class="small" id="startErr"></p>
+  </div>
+
+  <div class="card" id="codeCard" hidden>
+    <p class="hint">Tu código (vence en unos 15 minutos):</p>
+    <div class="code" id="codeText">····</div>
+    <img class="qr" id="qrImg" alt="Código QR para vincular" hidden>
+    <a class="btn primary" href="https://plex.tv/link" target="_blank" rel="noopener">Abrir plex.tv/link</a>
+    <p class="hint" id="waitText" style="margin-top:14px">Esperando que apruebes el código…</p>
+    <button class="ghost" id="regenBtn">Generar otro código</button>
+  </div>
+
+  <div class="card" id="tokenCard" hidden>
+    <p class="ok">Listo: Plex aprobó la conexión.</p>
+    <p class="hint" style="text-align:left">Este es tu token. Cópialo y pégalo solo en la página segura de Duckie. No lo compartas con nadie más.</p>
+    <input type="text" id="tokenInput" readonly>
+    <button class="primary" id="copyBtn">Copiar token</button>
+    <p class="hint" id="copyMsg" style="margin-top:10px"></p>
+  </div>
+
+  <p class="small">Al aprobar el código, Plex registra un dispositivo nuevo llamado «Duckie» en tu cuenta. Puedes revocarlo cuando quieras en Plex → Ajustes → Dispositivos autorizados. Esta página solo habla con plex.tv; no envía tu token a ningún otro sitio.</p>
+</main>
+<script>
+(function () {
+  var CLIENT_ID = "47715286-2845-4295-bf7b-d40ee8fb6115";
+  var HEADERS = {
+    "Accept": "application/json",
+    "X-Plex-Client-Identifier": CLIENT_ID,
+    "X-Plex-Product": "Duckie",
+    "X-Plex-Version": "1.0",
+    "X-Plex-Platform": "Web",
+    "X-Plex-Device": "Web",
+    "X-Plex-Device-Name": "Duckie"
+  };
+  var genBtn = document.getElementById("genBtn");
+  var regenBtn = document.getElementById("regenBtn");
+  var startCard = document.getElementById("startCard");
+  var startErr = document.getElementById("startErr");
+  var codeCard = document.getElementById("codeCard");
+  var codeText = document.getElementById("codeText");
+  var qrImg = document.getElementById("qrImg");
+  var waitText = document.getElementById("waitText");
+  var tokenCard = document.getElementById("tokenCard");
+  var tokenInput = document.getElementById("tokenInput");
+  var copyBtn = document.getElementById("copyBtn");
+  var copyMsg = document.getElementById("copyMsg");
+  var pollTimer = null;
+  var deadline = 0;
+
+  function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  function showToken(token) {
+    stopPolling();
+    codeCard.hidden = true;
+    tokenCard.hidden = false;
+    tokenInput.value = token;
+  }
+
+  function poll(pinId) {
+    fetch("https://plex.tv/api/v2/pins/" + pinId, { headers: HEADERS })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.authToken) { showToken(data.authToken); return; }
+        if (Date.now() > deadline) {
+          stopPolling();
+          waitText.innerHTML = "El código venció. Genera otro para intentarlo de nuevo.";
+          waitText.className = "hint err";
+        }
+      })
+      .catch(function () {
+        if (Date.now() > deadline) {
+          stopPolling();
+          waitText.innerHTML = "El código venció. Genera otro para intentarlo de nuevo.";
+          waitText.className = "hint err";
+        }
+      });
+  }
+
+  function generate() {
+    stopPolling();
+    genBtn.disabled = true;
+    startErr.textContent = "";
+    waitText.textContent = "Esperando que apruebes el código…";
+    waitText.className = "hint";
+    fetch("https://plex.tv/api/v2/pins", { method: "POST", headers: HEADERS })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("HTTP " + r.status); }
+        return r.json();
+      })
+      .then(function (data) {
+        startCard.hidden = true;
+        codeCard.hidden = false;
+        codeText.textContent = data.code;
+        if (data.qr) { qrImg.src = data.qr; qrImg.hidden = false; }
+        deadline = Date.now() + ((data.expiresIn || 900) * 1000);
+        pollTimer = setInterval(function () { poll(data.id); }, 2000);
+        poll(data.id);
+      })
+      .catch(function (e) {
+        genBtn.disabled = false;
+        startErr.innerHTML = "No se pudo generar el código (" + e.message + "). Revisa tu conexión e inténtalo otra vez.";
+        startErr.className = "small err";
+      });
+  }
+
+  genBtn.addEventListener("click", generate);
+  regenBtn.addEventListener("click", generate);
+  copyBtn.addEventListener("click", function () {
+    tokenInput.select();
+    tokenInput.setSelectionRange(0, tokenInput.value.length);
+    function done() { copyMsg.textContent = "Copiado. Ahora pégalo en la página segura de Duckie."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(tokenInput.value).then(done, function () {
+        try { document.execCommand("copy"); done(); } catch (e) { copyMsg.textContent = "Mantén presionado el token para copiarlo a mano."; }
+      });
+    } else {
+      try { document.execCommand("copy"); done(); } catch (e) { copyMsg.textContent = "Mantén presionado el token para copiarlo a mano."; }
+    }
+  });
+})();
+</script>
+</body>
+</html>
