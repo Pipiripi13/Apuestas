@@ -65,6 +65,12 @@
   body.nospoiler .pl .projtxt{display:none}
   body.nospoiler .dethead .dpts{display:none}
   body.nospoiler .stat b{visibility:hidden}
+  .card.pelea{background:#0f2a1c;border-color:#166534;border-left:5px solid #22c55e}
+  .card.definido{background:#2a1230;border-color:#6d28d9;border-left:5px solid #a21caf}
+  .tag.peleaT{background:rgba(34,197,94,.18);color:#4ade80}
+  .tag.defT{background:rgba(162,28,175,.2);color:#e879f9}
+  body.nospoiler .card.pelea,body.nospoiler .card.definido{background:var(--card);border-color:var(--line);border-left:1px solid var(--line)}
+  body.nospoiler .tag.peleaT,body.nospoiler .tag.defT{display:none}
 </style>
 </head>
 <body>
@@ -84,7 +90,7 @@
     <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
   </div>
   <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
-  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Ordenado por el partido más cerrado primero.</p>
+  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Orden: primero los partidos en pelea (con jugadores aún en juego), del más cerrado al más alejado; al final, los ya definidos. Verde oscuro = en pelea · morado oscuro = definido.</p>
 </div>
 
 <script>
@@ -96,7 +102,10 @@ let NOSPOILER=localStorage.getItem("noSpoiler")==="1";
 function renderCards(){
   const cards=[...CARDS];
   if(NOSPOILER) cards.sort((a,b)=>a.lg.name.localeCompare(b.lg.name));
-  else cards.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff));
+  else cards.sort((a,b)=>{
+    if(a.enPelea!==b.enPelea) return a.enPelea?-1:1;
+    return Math.abs(a.diff)-Math.abs(b.diff);
+  });
   $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,WEEK)).join("")||'<div class="load">Sin partidos esta semana.</div>';
   cards.forEach((c,i)=>{ const btn=$("btn"+i); if(btn) btn.onclick=()=>toggleDetail(c,i); });
   if(NOSPOILER) cards.forEach((c,i)=>toggleDetail(c,i));
@@ -204,7 +213,9 @@ async function loadUser(username){
         }
         const myProj=teamProjection(myM,lg.scoring_settings||{});
         const opProj=opp.m?teamProjection(opp.m,lg.scoring_settings||{}):null;
-        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,
+        const remMine=remaining(myM), remOpp=opp.m?remaining(opp.m):null;
+        const enPelea=((remMine?remMine.total:0)+(remOpp?remOpp.total:0))>0;
+        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
       }catch(e){ /* skip league */ }
     }
@@ -241,8 +252,8 @@ function cardHtml(c,i,week){
   const stTxt=c.status==="w"?"Ganando":(c.status==="l"?"Perdiendo":"Empate");
   const myPts=f1(c.myM.points), opPts=c.opp.points==null?"—":f1(c.opp.points);
   const diffTxt=c.opp.points==null?c.extra:(c.diff>0?`+${f1(c.diff)} a tu favor`:(c.diff<0?`${f1(c.diff)} en contra`:"Empate"));
-  return `<div class="card">
-    <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
+  return `<div class="card ${c.enPelea?"pelea":"definido"}">
+    <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag ${c.enPelea?"peleaT":"defT"}">${c.enPelea?"En pelea":"Definido"}</span> <span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
     <div class="vs">
       <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
       <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span></div>
