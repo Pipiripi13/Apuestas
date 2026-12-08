@@ -141,6 +141,19 @@
   .lgitem .ln{font-weight:700;font-size:15px}
   .lgitem .ld{color:var(--mut);font-size:12px;margin-top:2px}
   .mbox.small{max-width:460px}
+  .weekbar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .weekbar .wbtn{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);width:46px;height:46px;font-size:19px;cursor:pointer;flex:none}
+  .weekbar .wbtn:disabled{opacity:.3;cursor:default}
+  .weekbar select{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:15px;font-weight:700;outline:none;height:46px}
+  .weekbar select:focus{border-color:var(--acc)}
+  .weekbar .wact{background:var(--card2);border:1px solid var(--acc);border-radius:12px;color:var(--acc);padding:0 14px;height:46px;font-size:13px;font-weight:700;cursor:pointer;display:none;flex:none}
+  .lgfilter{margin-bottom:12px}
+  .lgfilter .lghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .lgfilter .lghead span{font-size:13px;font-weight:700}
+  .lgfilter .lghead button{background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .lgchip{background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--mut);padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;text-align:left}
+  .lgchip.on{background:rgba(56,189,248,.14);border-color:var(--acc);color:var(--txt)}
+  .lgchip .chk{color:var(--acc);font-weight:800;margin-right:5px}
 </style>
 </head>
 <body>
@@ -152,6 +165,12 @@
     <button id="go">Ver</button>
   </div>
   <div class="err" id="err"></div>
+  <div class="weekbar">
+    <button class="wbtn" id="weekPrev" aria-label="Semana anterior">‹</button>
+    <select id="weekSel" aria-label="Semana a analizar"></select>
+    <button class="wbtn" id="weekNext" aria-label="Semana siguiente">›</button>
+    <button class="wact" id="weekNow">Semana actual</button>
+  </div>
   <div class="tabs">
     <button id="tabMatchups" class="tab on">Matchups</button>
     <button id="tabJugadores" class="tab">Jugadores</button>
@@ -160,8 +179,8 @@
     <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
     <div class="strip" id="strip" style="display:none">
       <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
-      <div class="stat"><b id="sWin" style="color:var(--grn)">–</b><span>Ganando</span></div>
-      <div class="stat"><b id="sLose" style="color:var(--red)">–</b><span>Perdiendo</span></div>
+      <div class="stat"><b id="sWin" style="color:var(--grn)">–</b><span id="sWinLab">Ganando</span></div>
+      <div class="stat"><b id="sLose" style="color:var(--red)">–</b><span id="sLoseLab">Perdiendo</span></div>
       <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
     </div>
     <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
@@ -172,6 +191,10 @@
       <div id="sugg" class="sugg"></div>
     </div>
     <div id="presult"></div>
+    <div class="lgfilter">
+      <div class="lghead"><span id="lgFilterTitle">Ligas</span><button id="lgAll">Todas</button></div>
+      <div class="chips" id="leagueChips" style="margin-bottom:0"></div>
+    </div>
     <div class="psum2" id="playersSummary">Cargando jugadores…</div>
     <div class="chips" id="playerChips">
       <button class="chip on" data-f="all">Todos</button>
@@ -187,7 +210,7 @@
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos (sin jugadores en juego o matemáticamente imposibles de remontar). La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: solo titulares de esta semana, sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esta semana (en Guillotine, titular de cualquier otro equipo). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
+  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: solo titulares de la semana elegida, sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
 </div>
 
 <script>
@@ -195,6 +218,74 @@ const API="https://api.sleeper.app/v1";
 const $=id=>document.getElementById(id);
 const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
 let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null, LEAGUES_DATA=[], PLAYER_INDEX=null;
+let CURRENT_WEEK=null, SELECTED_WEEK=null, CURRENT_USERNAME=null, PROJ_BY_WEEK={}, SEASON=null;
+let SELECTED_LEAGUES=null, LAST_PLAYER_PID=null; // null = todas las ligas
+const MAX_WEEK=18;
+function leagueSelected(lg){ return SELECTED_LEAGUES===null||SELECTED_LEAGUES.has(lg.league_id); }
+function saveLeagueFilter(){
+  if(!CURRENT_USERNAME) return;
+  const key="leagueFilter:"+CURRENT_USERNAME.toLowerCase();
+  if(SELECTED_LEAGUES===null) localStorage.removeItem(key);
+  else localStorage.setItem(key,JSON.stringify([...SELECTED_LEAGUES]));
+}
+function loadLeagueFilter(){
+  SELECTED_LEAGUES=null;
+  if(!CURRENT_USERNAME) return;
+  try{
+    const raw=localStorage.getItem("leagueFilter:"+CURRENT_USERNAME.toLowerCase());
+    if(raw){ const arr=JSON.parse(raw); if(Array.isArray(arr)&&arr.length) SELECTED_LEAGUES=new Set(arr); }
+  }catch(e){}
+}
+function renderLeagueFilter(){
+  const leagues=LEAGUES_DATA.map(L=>L.lg);
+  // limpia selecciones de ligas que ya no están; si quedan todas, vuelve a "todas"
+  if(SELECTED_LEAGUES){
+    const ids=new Set(leagues.map(l=>l.league_id));
+    SELECTED_LEAGUES=new Set([...SELECTED_LEAGUES].filter(id=>ids.has(id)));
+    if(!SELECTED_LEAGUES.size||SELECTED_LEAGUES.size===leagues.length) SELECTED_LEAGUES=null;
+  }
+  const selCount=SELECTED_LEAGUES===null?leagues.length:SELECTED_LEAGUES.size;
+  $("lgFilterTitle").textContent=`Ligas · ${selCount} de ${leagues.length}`;
+  $("leagueChips").innerHTML=leagues.map(l=>{
+    const on=leagueSelected(l);
+    return `<button class="lgchip${on?" on":""}" data-lg="${l.league_id}"><span class="chk">${on?"✓":"○"}</span>${esc(l.name)}</button>`;
+  }).join("")||'<span class="psum2">Sin ligas todavía.</span>';
+  document.querySelectorAll("#leagueChips .lgchip").forEach(el=>{ el.onclick=()=>{
+    const id=el.dataset.lg;
+    if(SELECTED_LEAGUES===null) SELECTED_LEAGUES=new Set(leagues.map(l=>l.league_id));
+    if(SELECTED_LEAGUES.has(id)) SELECTED_LEAGUES.delete(id); else SELECTED_LEAGUES.add(id);
+    if(SELECTED_LEAGUES.size===leagues.length) SELECTED_LEAGUES=null;
+    saveLeagueFilter(); renderLeagueFilter(); renderPlayers();
+    if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
+  };});
+}
+function weekLabel(w){
+  if(CURRENT_WEEK==null) return "Semana "+w;
+  if(w===CURRENT_WEEK) return "Semana "+w+" · en curso";
+  return "Semana "+w+(w<CURRENT_WEEK?" · finalizada":" · por jugar");
+}
+function renderWeekSel(){
+  const sel=$("weekSel");
+  sel.innerHTML=Array.from({length:MAX_WEEK},(_,i)=>i+1).map(w=>`<option value="${w}"${w===SELECTED_WEEK?" selected":""}>${weekLabel(w)}</option>`).join("");
+  $("weekPrev").disabled=SELECTED_WEEK<=1;
+  $("weekNext").disabled=SELECTED_WEEK>=MAX_WEEK;
+  $("weekNow").style.display=(CURRENT_WEEK!=null&&SELECTED_WEEK!==CURRENT_WEEK)?"block":"none";
+}
+function updateUrl(push=true){
+  const params=new URLSearchParams();
+  if(CURRENT_USERNAME) params.set("u",CURRENT_USERNAME);
+  if(SELECTED_WEEK&&(CURRENT_WEEK==null||SELECTED_WEEK!==CURRENT_WEEK)) params.set("w",SELECTED_WEEK);
+  const url="?"+params.toString()+"#"+ACTIVE_TAB;
+  if(push) history.pushState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",url);
+  else history.replaceState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",url);
+}
+function setWeek(w,push=true){
+  w=Math.max(1,Math.min(MAX_WEEK,parseInt(w)||CURRENT_WEEK||1));
+  if(w===SELECTED_WEEK&&WEEK===w) { renderWeekSel(); return; }
+  SELECTED_WEEK=w; renderWeekSel();
+  if(push) updateUrl(true);
+  if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,w);
+}
 const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g,"");
 function buildPlayerIndex(){
   if(PLAYER_INDEX||!PLAYERS) return;
@@ -217,6 +308,7 @@ function searchPlayers(q){
 function playerStatus(pid){
   const out=[];
   for(const L of LEAGUES_DATA){
+    if(!leagueSelected(L.lg)) continue;
     const tnameG=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid};};
     if(L.lg.settings.type===3){
       // Guillotine: un jugador puede ser titular de varios equipos; se mira directo en los titulares de la semana.
@@ -243,26 +335,59 @@ function playerStatus(pid){
   }
   return out;
 }
-function showStandings(leagueId){
+const STAND_CACHE={};
+async function standingsThrough(L,throughWeek){
+  const key=L.lg.league_id+"-"+throughWeek;
+  if(STAND_CACHE[key]) return STAND_CACHE[key];
+  const stats={};
+  L.rosters.forEach(r=>{stats[r.roster_id]={w:0,l:0,t:0,pf:0,pa:0};});
+  const weeks=Array.from({length:throughWeek},(_,i)=>i+1);
+  const all=await Promise.all(weeks.map(w=>get("/league/"+L.lg.league_id+"/matchups/"+w).catch(()=>[])));
+  all.forEach(ms=>{
+    const byId={};
+    ms.forEach(m=>{ if(m.matchup_id!=null){ (byId[m.matchup_id]=byId[m.matchup_id]||[]).push(m); } });
+    Object.values(byId).forEach(pair=>{
+      if(pair.length!==2) return;
+      const [a,b]=pair;
+      if(!stats[a.roster_id]||!stats[b.roster_id]) return;
+      stats[a.roster_id].pf+=a.points||0; stats[a.roster_id].pa+=b.points||0;
+      stats[b.roster_id].pf+=b.points||0; stats[b.roster_id].pa+=a.points||0;
+      if(a.points>b.points){stats[a.roster_id].w++;stats[b.roster_id].l++;}
+      else if(b.points>a.points){stats[b.roster_id].w++;stats[a.roster_id].l++;}
+      else {stats[a.roster_id].t++;stats[b.roster_id].t++;}
+    });
+  });
+  STAND_CACHE[key]=stats;
+  return stats;
+}
+async function showStandings(leagueId){
   const L=LEAGUES_DATA.find(x=>x.lg.league_id===leagueId); if(!L) return;
-  const pf=r=>r.settings.fpts+(r.settings.fpts_decimal||0)/100;
-  const pa=r=>(r.settings.fpts_against||0)+((r.settings.fpts_against_decimal||0)/100);
-  const rows=[...L.rosters].sort((a,b)=>(b.settings.wins-a.settings.wins)||(pf(b)-pf(a)));
+  const isPast=WEEK<CURRENT_WEEK;
+  $("mtitle").textContent=L.lg.name+" · Posiciones"+(isPast?" al cierre de la semana "+WEEK:"");
+  $("mbody").innerHTML='<div class="load">Cargando posiciones…</div>';
+  document.querySelector(".mbox").classList.remove("small");
+  openModal();
+  let stats=null;
+  if(isPast&&L.lg.settings.type!==3){ try{ stats=await standingsThrough(L,WEEK); }catch(e){ stats=null; } }
+  const pf=r=>stats?stats[r.roster_id].pf:r.settings.fpts+(r.settings.fpts_decimal||0)/100;
+  const pa=r=>stats?stats[r.roster_id].pa:(r.settings.fpts_against||0)+((r.settings.fpts_against_decimal||0)/100);
+  const rec=r=>stats?`${stats[r.roster_id].w}-${stats[r.roster_id].l}${stats[r.roster_id].t?"-"+stats[r.roster_id].t:""}`:`${r.settings.wins}-${r.settings.losses}${r.settings.ties?"-"+r.settings.ties:""}`;
+  const wins=r=>stats?stats[r.roster_id].w:r.settings.wins;
+  const rows=[...L.rosters].sort((a,b)=>(wins(b)-wins(a))||(pf(b)-pf(a)));
   const cut=L.lg.settings.playoff_teams||0;
   const wkPts={}; L.matchups.forEach(m=>{wkPts[m.roster_id]=m.points;});
   const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid,owner:""};};
-  $("mtitle").textContent=L.lg.name+" · Posiciones";
   $("mbody").innerHTML=`<table class="stand"><tr><th>#</th><th>Equipo</th><th>Récord</th><th>PF</th><th>PA</th><th>Sem. ${WEEK}</th></tr>`+
     rows.map((r,i)=>{
       const t=tname2(r.roster_id);
-      return `<tr class="${r.roster_id===L.myRosterId?"me":""}${cut&&i===cut-1?" cut":""}"><td>${i+1}</td><td><span class="tname">${t.name}</span> <span class="towner">@${t.owner}</span></td><td>${r.settings.wins}-${r.settings.losses}${r.settings.ties?"-"+r.settings.ties:""}</td><td>${f1(pf(r))}</td><td>${f1(pa(r))}</td><td>${wkPts[r.roster_id]!=null?f1(wkPts[r.roster_id]):"—"}</td></tr>`;
+      return `<tr class="${r.roster_id===L.myRosterId?"me":""}${cut&&i===cut-1?" cut":""}"><td>${i+1}</td><td><span class="tname">${t.name}</span> <span class="towner">@${t.owner}</span></td><td>${rec(r)}</td><td>${f1(pf(r))}</td><td>${f1(pa(r))}</td><td>${WEEK>CURRENT_WEEK?"—":(wkPts[r.roster_id]!=null?f1(wkPts[r.roster_id]):"—")}</td></tr>`;
     }).join("")+"</table>"+
+    (stats?`<div class="cutnote">Récord, PF y PA recalculados con los resultados hasta la semana ${WEEK}.</div>`:"")+
     (cut?`<div class="cutnote">— Línea de playoffs: clasifican ${cut} equipos (desde la semana ${L.lg.settings.playoff_week_start||15}).</div>`:"");
-  document.querySelector(".mbox").classList.remove("small");
-  openModal();
 }
 function showPlayer(pid){
   const p=PLAYERS[pid]; if(!p) return;
+  LAST_PLAYER_PID=pid;
   const st=playerStatus(pid);
   const fav=st.filter(x=>x.kind==="fav").length, against=st.filter(x=>x.kind==="against").length, free=st.filter(x=>x.kind==="free").length;
   const pj=PROJ&&PROJ[pid]?PROJ[pid].pts_ppr:null;
@@ -298,6 +423,7 @@ function computePlayersView(){
   };
   for(const L of LEAGUES_DATA){
     if(L.lg.settings.best_ball===1) continue; // Best Ball no cuenta
+    if(!leagueSelected(L.lg)) continue; // filtro de ligas del usuario
     const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r&&L.uname[r.owner_id]?L.uname[r.owner_id].name:"Equipo "+rid;};
     const myM=L.matchups.find(m=>m.roster_id===L.myRosterId);
     if(!myM) continue;
@@ -322,11 +448,13 @@ function computePlayersView(){
 }
 function renderPlayers(){
   PLAYERS_VIEW=computePlayersView();
-  const leaguesCount=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1).length;
+  const totalLeagues=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1).length;
+  const leaguesCount=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1&&leagueSelected(L.lg)).length;
   const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
+  const wkTxt=WEEK?` en la <b style="color:var(--txt)">semana ${WEEK}</b>`:"";
   $("playersSummary").innerHTML=PLAYERS_VIEW.length
-    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> titulares esta semana en <b style="color:var(--txt)">${leaguesCount} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
-    : "Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».";
+    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> titulares${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
+    : (LEAGUES_DATA.length?"Ningún jugador titular en las ligas seleccionadas para esta semana.":"Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».");
   let rows=PLAYERS_VIEW;
   if(PLAYER_FILTER==="fav") rows=rows.filter(r=>r.fav.length&&!r.against.length);
   else if(PLAYER_FILTER==="against") rows=rows.filter(r=>r.against.length&&!r.fav.length);
@@ -363,7 +491,7 @@ function setTab(tab,push=true){
   $("viewMatchups").style.display=tab==="matchups"?"block":"none";
   $("viewJugadores").style.display=tab==="jugadores"?"block":"none";
   if(tab==="jugadores") renderPlayers();
-  if(push) history.pushState({tab},"","#"+tab);
+  if(push) updateUrl(true);
 }
 function openModal(){
   if(!$("modal").classList.contains("open")) history.pushState({tab:ACTIVE_TAB,modal:true},"","#"+ACTIVE_TAB);
@@ -397,12 +525,14 @@ function applySpoiler(){
 async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http "+r.status);return r.json();}
 async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
 async function loadProjections(week,season){
-  if(PROJ) return PROJ;
+  const key=season+"-"+week;
+  if(PROJ_BY_WEEK[key]){ PROJ=PROJ_BY_WEEK[key]; return PROJ; }
   try{
     const r=await fetch(`https://api.sleeper.app/projections/nfl/${season}/${week}?season_type=regular`);
     const d=await r.json();
     PROJ={}; (d||[]).forEach(e=>{ if(e.player_id) PROJ[e.player_id]=e.stats||{}; });
   }catch(e){ PROJ={}; }
+  PROJ_BY_WEEK[key]=PROJ;
   return PROJ;
 }
 function projPts(pid,scoring){
@@ -459,14 +589,18 @@ async function loadTeamStates(week,season){
 }
 const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
 
-async function loadUser(username){
+async function loadUser(username,weekOverride){
   $("err").style.display="none";
+  if(CURRENT_USERNAME!==username){ CURRENT_USERNAME=username; loadLeagueFilter(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; }
   $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
+  $("playersList").innerHTML='<div class="load">Cargando jugadores…</div>';
   try{
     const [state,user]=await Promise.all([get("/state/nfl"),get("/user/"+encodeURIComponent(username))]);
     if(!user||!user.user_id) throw new Error("nouser");
     currentUser=user;
-    const week=state.week, season=state.season;
+    CURRENT_WEEK=state.week; SEASON=state.season;
+    const week=Math.max(1,Math.min(MAX_WEEK,weekOverride||SELECTED_WEEK||state.week)), season=state.season;
+    SELECTED_WEEK=week; renderWeekSel(); updateUrl(false);
     const leagues=await get(`/user/${user.user_id}/leagues/nfl/${season}`);
     await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
     const cards=[]; LEAGUES_DATA=[];
@@ -496,11 +630,16 @@ async function loadUser(username){
           extra=isGuil?`Puesto ${rank} de ${matchups.length} esta semana · el último queda eliminado`:`Puesto ${rank} de ${matchups.length} esta semana · le ganas a ${beat}`;
           opp={name:isGuil?"Contra la guillotina":"Contra la liga",owner:"",points:null};
         }else{
-          const om=matchups.find(m=>m.matchup_id===myM.matchup_id&&m.roster_id!==mine.roster_id);
-          if(!om) continue;
-          opp={...tname(om.roster_id),points:om.points,rec:rec(om.roster_id),m:om};
-          diff=myM.points-om.points;
-          status=diff>0?"w":(diff<0?"l":"t");
+          const om=myM.matchup_id!=null?matchups.find(m=>m.matchup_id===myM.matchup_id&&m.roster_id!==mine.roster_id):null;
+          if(!om){
+            // Sin rival esta semana (bye, fuera de playoffs o liga sin partido): la liga igual cuenta a favor.
+            opp={name:"Sin rival esta semana",owner:"",points:null};
+            status="t"; diff=0; extra="Sin partido esta semana en esta liga";
+          }else{
+            opp={...tname(om.roster_id),points:om.points,rec:rec(om.roster_id),m:om};
+            diff=myM.points-om.points;
+            status=diff>0?"w":(diff<0?"l":"t");
+          }
         }
         const myProj=teamProjection(myM,lg.scoring_settings||{});
         const opProj=opp.m?teamProjection(opp.m,lg.scoring_settings||{}):null;
@@ -520,7 +659,15 @@ async function loadUser(username){
           const projs=matchups.map(m=>teamProjection(m,lg.scoring_settings||{}));
           sortKey=myProj-Math.min(...projs);
         }
-        const enPelea=anyLeft&&!mathDone;
+        if(week>CURRENT_WEEK){
+          // Semana futura: el estado sale de la proyección, no del 0-0.
+          if(opp.m) status=myProj>opProj?"w":(myProj<opProj?"l":"t");
+          else if(isGuil){
+            const pr=matchups.map(m=>teamProjection(m,lg.scoring_settings||{})).sort((a,b)=>b-a);
+            status=(pr.indexOf(myProj)+1)===pr.length?"l":"w";
+          }
+        }
+        const enPelea=anyLeft&&!mathDone&&(!!opp.m||isGuil);
         cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,sortKey,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
         LEAGUES_DATA.push({lg,rosters,uname,myRosterId:mine.roster_id,oppRosterId:opp.m?opp.m.roster_id:null,matchups});
@@ -531,8 +678,12 @@ async function loadUser(username){
     const pts=cards.reduce((s,c)=>s+(c.myM.points||0),0);
     $("strip").style.display="grid";
     $("sLigas").textContent=cards.length; $("sWin").textContent=wins; $("sLose").textContent=losses; $("sPts").textContent=f1(pts);
-    renderCards(); renderPlayers();
-    $("upd").textContent="En vivo · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const isPast=week<CURRENT_WEEK, isFuture=week>CURRENT_WEEK;
+    $("sWinLab").textContent=isPast?"Ganados":(isFuture?"Proy. ganados":"Ganando");
+    $("sLoseLab").textContent=isPast?"Perdidos":(isFuture?"Proy. perdidos":"Perdiendo");
+    renderCards(); renderLeagueFilter(); renderPlayers();
+    if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
+    $("upd").textContent=(isPast?"Finalizada":(isFuture?"Por jugar":"En vivo"))+" · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
     $("err").style.display="block";
     $("err").textContent=e.message==="nouser"?"No encontré ese usuario en Sleeper. Revisa el nombre (sin @).":"Hubo un problema cargando los datos. Intenta de nuevo.";
@@ -556,17 +707,21 @@ function remTxt(r){
   return "En juego: "+r.total+" ("+parts.join(" · ")+")";
 }
 function cardHtml(c,i,week){
-  const stTxt=c.status==="w"?"Ganando":(c.status==="l"?"Perdiendo":"Empate");
+  const isPast=WEEK<CURRENT_WEEK, isFuture=WEEK>CURRENT_WEEK;
+  const stTxt=isPast?(c.status==="w"?"Ganó":(c.status==="l"?"Perdió":"Empate"))
+    :(isFuture?(c.opp.m?(c.status==="w"?"Proy. a ganar":(c.status==="l"?"Proy. a perder":"Proy. empate")):"Por jugar")
+    :(c.status==="w"?"Ganando":(c.status==="l"?"Perdiendo":"Empate")));
   const myPts=f1(c.myM.points), opPts=c.opp.points==null?"—":f1(c.opp.points);
-  const diffTxt=c.opp.points==null?c.extra:(c.diff>0?`+${f1(c.diff)} a tu favor`:(c.diff<0?`${f1(c.diff)} en contra`:"Empate"));
+  const diffTxt=c.opp.points==null?c.extra:(isFuture?"Sin jugar aún":(c.diff>0?`+${f1(c.diff)} a tu favor`:(c.diff<0?`${f1(c.diff)} en contra`:"Empate")));
+  const showProj=c.myProj!=null&&!isPast;
   return `<div class="card ${c.enPelea?"pelea":"definido"}">
     <div class="lg"><span class="nm" data-lg="${c.lg.league_id}" title="Ver tabla de posiciones">${c.lg.name}</span><span><span class="tag ${c.enPelea?"peleaT":"defT"}">${c.enPelea?"En pelea":"Definido"}</span> <span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
     <div class="vs">
-      <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
-      <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span>${c.myProj!=null?`<span class="proj"><span class="projlab">PROY.</span> <span class="v">${f1(c.myProj)}</span>${c.opProj!=null?` – <span class="v">${f1(c.opProj)}</span>`:""}</span>`:""}</div>
-      <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
+      <div class="tm"><div class="n">${c.myName.name}</div><div class="r">${isPast?"Semana "+WEEK:"#"+c.pos+" · "+c.myRec} · @${currentUser.display_name}</div></div>
+      <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span>${showProj?`<span class="proj"><span class="projlab">PROY.</span> <span class="v">${f1(c.myProj)}</span>${c.opProj!=null?` – <span class="v">${f1(c.opProj)}</span>`:""}</span>`:""}</div>
+      <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${isPast?"":(c.opp.rec||"")}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
     </div>
-    <div class="meta diffline"><span>${diffTxt}${c.myProj!=null&&c.opProj!=null?` · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
+    <div class="meta diffline"><span>${diffTxt}${showProj&&c.opProj!=null?` · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
     <button class="btn" id="btn${i}">Ver titulares</button>
     <div class="det" id="det${i}"></div>
   </div>`;
@@ -604,9 +759,10 @@ function start(){
   const u=$("user").value.trim().replace(/^@/,"");
   if(!u) return;
   localStorage.setItem("sleeperUser",u);
-  loadUser(u);
+  CURRENT_USERNAME=u; updateUrl(false);
+  loadUser(u,SELECTED_WEEK);
   if(timer) clearInterval(timer);
-  timer=setInterval(()=>loadUser(u),60000);
+  timer=setInterval(()=>loadUser(CURRENT_USERNAME,SELECTED_WEEK),60000);
 }
 $("go").onclick=start;
 $("user").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
@@ -628,10 +784,17 @@ document.querySelectorAll("#playerChips .chip").forEach(el=>{ el.onclick=()=>{
   document.querySelectorAll("#playerChips .chip").forEach(c=>c.classList.toggle("on",c===el));
   renderPlayers();
 };});
+$("weekSel").addEventListener("change",e=>setWeek(e.target.value));
+$("weekPrev").onclick=()=>setWeek((SELECTED_WEEK||CURRENT_WEEK||1)-1);
+$("weekNext").onclick=()=>setWeek((SELECTED_WEEK||CURRENT_WEEK||1)+1);
+$("weekNow").onclick=()=>setWeek(CURRENT_WEEK);
+$("lgAll").onclick=()=>{ SELECTED_LEAGUES=null; saveLeagueFilter(); renderLeagueFilter(); renderPlayers(); if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID); };
 window.addEventListener("popstate",e=>{
   if($("modal").classList.contains("open")){ closeModal(); return; }
   const tab=(e.state&&e.state.tab)||(location.hash==="#jugadores"?"jugadores":"matchups");
   setTab(tab,false);
+  const w=e.state&&e.state.week;
+  if(w&&w!==SELECTED_WEEK){ SELECTED_WEEK=w; renderWeekSel(); if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,w); }
 });
 $("spoilerBtn").onclick=()=>{
   NOSPOILER=!NOSPOILER;
@@ -639,10 +802,13 @@ $("spoilerBtn").onclick=()=>{
   applySpoiler(); renderCards();
 };
 applySpoiler();
+const params=new URLSearchParams(location.search);
+const wParam=parseInt(params.get("w"));
+if(wParam>=1&&wParam<=MAX_WEEK) SELECTED_WEEK=wParam;
 setTab(location.hash==="#jugadores"?"jugadores":"matchups",false);
-history.replaceState({tab:ACTIVE_TAB},"","#"+ACTIVE_TAB);
-const q=new URLSearchParams(location.search).get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
-$("user").value=q; start();
+renderWeekSel();
+const q=params.get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
+$("user").value=q; CURRENT_USERNAME=q; updateUrl(false); start();
 </script>
 </body>
 </html>
