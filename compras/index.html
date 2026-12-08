@@ -85,6 +85,11 @@ button{cursor:pointer}
     <p class="sub">Toca lo que se está acabando. Si te equivocas, tócalo otra vez para quitar el aviso.</p>
     <ul class="legend" id="legend"></ul>
     <div class="grid" id="grid"></div>
+    <h3>¿Falta algo que no está en la lista?</h3>
+    <form class="add" id="extraForm">
+      <input id="extraName" placeholder="Escribe aquí lo que falta" maxlength="60" required aria-label="Algo adicional que falta">
+      <button class="btn" type="submit">Pedir esto</button>
+    </form>
   </section>
 
 <style>
@@ -171,7 +176,7 @@ const pic=i=>'<span class="ph">'+(typeof i.img==='string'&&/^(img\/[a-z0-9-]+\.j
 const tick='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<1)return 'ahora mismo';if(m<60)return 'hace '+m+' min';const h=Math.round(m/60);if(h<24)return 'hace '+h+' h';const d=new Date(t);return d.toLocaleDateString('es-EC',{day:'numeric',month:'short'})};
 
-const CATS=[['proteina','Proteínas'],['carbo','Carbohidratos'],['verdura','Verduras'],['fruta','Frutas'],['dulce','Dulce'],['limpieza','Limpieza'],['mascota','Mascota']];
+const CATS=[['proteina','Proteínas'],['carbo','Carbohidratos'],['verdura','Verduras'],['fruta','Frutas'],['dulce','Dulce'],['limpieza','Limpieza'],['mascota','Mascota'],['extra','Otros']];
 const cidx=c=>{const k=CATS.findIndex(x=>x[0]===c);return k<0?99:k};
 const cc=i=>cidx(i.cat)<99?' c-'+i.cat:'';
 let filt='all';
@@ -236,6 +241,11 @@ $('prods').addEventListener('click',async e=>{
   const b=e.target.closest('button');
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.sure='';b.textContent='Quitar'},3000);return}
   try{await col.doc(id).delete()}catch(err){denied(err)}
+});
+$('extraForm').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('extraName').value.trim();if(!name||!col)return;
+  try{await col.add({name,cat:'extra',desc:'',icon:'bolsa',order:Date.now(),needed:true,requestedAt:Date.now(),custom:true});$('extraName').value='';toast('Pedido: '+name)}
+  catch(err){toast('No se pudo pedir. Revisa la conexión.')}
 });
 $('addForm').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('newName').value.trim();if(!name||!col)return;
