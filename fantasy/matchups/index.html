@@ -141,12 +141,23 @@
   .lgitem .ln{font-weight:700;font-size:15px}
   .lgitem .ld{color:var(--mut);font-size:12px;margin-top:2px}
   .mbox.small{max-width:460px}
-  .weekbar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
-  .weekbar .wbtn{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);width:46px;height:46px;font-size:19px;cursor:pointer;flex:none}
+  .mbox{overflow:hidden}
+  .mhead button{flex:none}
+  .standwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media (max-width:480px){
+    .modal{padding:14px 6px}
+    .mbox{padding:12px}
+    table.stand{font-size:11px}
+    table.stand th{padding:5px 3px}
+    table.stand td{padding:6px 3px}
+    .towner{display:block}
+  }
+  .weekbar{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:14px}
+  .weekbar .wbtn{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);width:46px;height:46px;font-size:19px;cursor:pointer}
   .weekbar .wbtn:disabled{opacity:.3;cursor:default}
-  .weekbar select{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:15px;font-weight:700;outline:none;height:46px}
+  .weekbar select{min-width:0;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:15px;font-weight:700;outline:none;height:46px}
   .weekbar select:focus{border-color:var(--acc)}
-  .weekbar .wact{background:var(--card2);border:1px solid var(--acc);border-radius:12px;color:var(--acc);padding:0 14px;height:46px;font-size:13px;font-weight:700;cursor:pointer;display:none;flex:none}
+  .weekbar .wact{grid-column:1/-1;background:var(--card2);border:1px solid var(--acc);border-radius:12px;color:var(--acc);padding:0 14px;height:40px;font-size:13px;font-weight:700;cursor:pointer;display:none;width:100%}
   .lgfilter{margin-bottom:12px}
   .lgfilter .lghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
   .lgfilter .lghead span{font-size:13px;font-weight:700}
@@ -220,6 +231,7 @@ const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
 let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null, LEAGUES_DATA=[], PLAYER_INDEX=null;
 let CURRENT_WEEK=null, SELECTED_WEEK=null, CURRENT_USERNAME=null, PROJ_BY_WEEK={}, SEASON=null;
 let SELECTED_LEAGUES=null, LAST_PLAYER_PID=null; // null = todas las ligas
+let LOAD_SEQ=0; // guardia contra cargas simultáneas (cambio de semana + refresco)
 const MAX_WEEK=18;
 function leagueSelected(lg){ return SELECTED_LEAGUES===null||SELECTED_LEAGUES.has(lg.league_id); }
 function saveLeagueFilter(){
@@ -377,11 +389,11 @@ async function showStandings(leagueId){
   const cut=L.lg.settings.playoff_teams||0;
   const wkPts={}; L.matchups.forEach(m=>{wkPts[m.roster_id]=m.points;});
   const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid,owner:""};};
-  $("mbody").innerHTML=`<table class="stand"><tr><th>#</th><th>Equipo</th><th>Récord</th><th>PF</th><th>PA</th><th>Sem. ${WEEK}</th></tr>`+
+  $("mbody").innerHTML=`<div class="standwrap"><table class="stand"><tr><th>#</th><th>Equipo</th><th>Récord</th><th>PF</th><th>PA</th><th>Sem. ${WEEK}</th></tr>`+
     rows.map((r,i)=>{
       const t=tname2(r.roster_id);
       return `<tr class="${r.roster_id===L.myRosterId?"me":""}${cut&&i===cut-1?" cut":""}"><td>${i+1}</td><td><span class="tname">${t.name}</span> <span class="towner">@${t.owner}</span></td><td>${rec(r)}</td><td>${f1(pf(r))}</td><td>${f1(pa(r))}</td><td>${WEEK>CURRENT_WEEK?"—":(wkPts[r.roster_id]!=null?f1(wkPts[r.roster_id]):"—")}</td></tr>`;
-    }).join("")+"</table>"+
+    }).join("")+"</table></div>"+
     (stats?`<div class="cutnote">Récord, PF y PA recalculados con los resultados hasta la semana ${WEEK}.</div>`:"")+
     (cut?`<div class="cutnote">— Línea de playoffs: clasifican ${cut} equipos (desde la semana ${L.lg.settings.playoff_week_start||15}).</div>`:"");
 }
@@ -526,14 +538,15 @@ async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http 
 async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
 async function loadProjections(week,season){
   const key=season+"-"+week;
-  if(PROJ_BY_WEEK[key]){ PROJ=PROJ_BY_WEEK[key]; return PROJ; }
+  if(PROJ_BY_WEEK[key]) return PROJ_BY_WEEK[key];
+  let p={};
   try{
     const r=await fetch(`https://api.sleeper.app/projections/nfl/${season}/${week}?season_type=regular`);
     const d=await r.json();
-    PROJ={}; (d||[]).forEach(e=>{ if(e.player_id) PROJ[e.player_id]=e.stats||{}; });
-  }catch(e){ PROJ={}; }
-  PROJ_BY_WEEK[key]=PROJ;
-  return PROJ;
+    (d||[]).forEach(e=>{ if(e.player_id) p[e.player_id]=e.stats||{}; });
+  }catch(e){ p={}; }
+  PROJ_BY_WEEK[key]=p;
+  return p;
 }
 function projPts(pid,scoring){
   const s=PROJ&&PROJ[pid]; if(!s) return 0;
@@ -569,9 +582,10 @@ function teamProjection(m,scoring){
   return t;
 }
 async function loadTeamStates(week,season){
+  const out={};
   try{
     const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2&dates=${season}`);
-    const d=await r.json(); TEAMSTATE={};
+    const d=await r.json();
     (d.events||[]).forEach(ev=>{
       const st=ev.status&&ev.status.type?ev.status.type.state:"pre";
       let rem=st==="pre"?1:0;
@@ -582,28 +596,36 @@ async function loadTeamStates(week,season){
         rem=Math.max(0,Math.min(1,1-elapsed/60));
       }
       const kick=ev.date?new Date(ev.date).toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Guayaquil"}):"";
-      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]={state:st,rem,kick}; });
-      if(TEAMSTATE["WSH"]&&!TEAMSTATE["WAS"]) TEAMSTATE["WAS"]=TEAMSTATE["WSH"];
+      (ev.competitions[0].competitors||[]).forEach(c=>{ out[c.team.abbreviation]={state:st,rem,kick}; });
+      if(out["WSH"]&&!out["WAS"]) out["WAS"]=out["WSH"];
     });
-  }catch(e){ TEAMSTATE={}; }
+  }catch(e){ return {}; }
+  return out;
 }
 const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
 
 async function loadUser(username,weekOverride){
+  const mySeq=++LOAD_SEQ;
+  const stale=()=>mySeq!==LOAD_SEQ;
+  closeModal();
   $("err").style.display="none";
   if(CURRENT_USERNAME!==username){ CURRENT_USERNAME=username; loadLeagueFilter(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; }
   $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
   $("playersList").innerHTML='<div class="load">Cargando jugadores…</div>';
   try{
     const [state,user]=await Promise.all([get("/state/nfl"),get("/user/"+encodeURIComponent(username))]);
+    if(stale()) return;
     if(!user||!user.user_id) throw new Error("nouser");
     currentUser=user;
     CURRENT_WEEK=state.week; SEASON=state.season;
     const week=Math.max(1,Math.min(MAX_WEEK,weekOverride||SELECTED_WEEK||state.week)), season=state.season;
     SELECTED_WEEK=week; renderWeekSel(); updateUrl(false);
     const leagues=await get(`/user/${user.user_id}/leagues/nfl/${season}`);
-    await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
-    const cards=[]; LEAGUES_DATA=[];
+    if(stale()) return;
+    const [teamStates,,proj]=await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
+    if(stale()) return;
+    TEAMSTATE=teamStates; PROJ=proj;
+    const cards=[]; const leaguesData=[];
     for(const lg of leagues){
       if(lg.settings.best_ball===1) continue; // ligas Best Ball no se trackean
       try{
@@ -670,10 +692,12 @@ async function loadUser(username,weekOverride){
         const enPelea=anyLeft&&!mathDone&&(!!opp.m||isGuil);
         cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,sortKey,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
-        LEAGUES_DATA.push({lg,rosters,uname,myRosterId:mine.roster_id,oppRosterId:opp.m?opp.m.roster_id:null,matchups});
+        if(stale()) return;
+        leaguesData.push({lg,rosters,uname,myRosterId:mine.roster_id,oppRosterId:opp.m?opp.m.roster_id:null,matchups});
       }catch(e){ /* skip league */ }
     }
-    CARDS=cards; WEEK=week;
+    if(stale()) return;
+    CARDS=cards; WEEK=week; LEAGUES_DATA=leaguesData;
     const wins=cards.filter(c=>c.status==="w").length, losses=cards.filter(c=>c.status==="l").length;
     const pts=cards.reduce((s,c)=>s+(c.myM.points||0),0);
     $("strip").style.display="grid";
@@ -685,6 +709,7 @@ async function loadUser(username,weekOverride){
     if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
     $("upd").textContent=(isPast?"Finalizada":(isFuture?"Por jugar":"En vivo"))+" · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
+    if(stale()) return;
     $("err").style.display="block";
     $("err").textContent=e.message==="nouser"?"No encontré ese usuario en Sleeper. Revisa el nombre (sin @).":"Hubo un problema cargando los datos. Intenta de nuevo.";
     $("list").innerHTML=""; LEAGUES_DATA=[]; renderPlayers();
@@ -777,6 +802,7 @@ $("psearch").addEventListener("input",e=>{
 document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
 $("mclose").onclick=closeModal;
 $("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("modal").classList.contains("open")) closeModal(); });
 $("tabMatchups").onclick=()=>setTab("matchups");
 $("tabJugadores").onclick=()=>setTab("jugadores");
 document.querySelectorAll("#playerChips .chip").forEach(el=>{ el.onclick=()=>{
