@@ -66,23 +66,57 @@
     <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
   </div>
   <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
-  <p class="note">Datos en vivo desde la API pública de Sleeper (y estados de partido desde ESPN), actualizados en tu navegador cada 60 segundos. Ordenado por el partido más cerrado primero.</p>
+  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Ordenado por el partido más cerrado primero.</p>
 </div>
 
 <script>
 const API="https://api.sleeper.app/v1";
 const $=id=>document.getElementById(id);
 const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
-let PLAYERS=null, TEAMSTATE={}, currentUser=null, timer=null;
+let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null;
 
 async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http "+r.status);return r.json();}
 async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
+async function loadProjections(week,season){
+  if(PROJ) return PROJ;
+  const d=await get(`/projections/nfl/${season}/${week}?season_type=regular`);
+  PROJ={}; (d||[]).forEach(e=>{ if(e.player_id) PROJ[e.player_id]=e.stats||{}; });
+  return PROJ;
+}
+function projPts(pid,scoring){
+  const s=PROJ&&PROJ[pid]; if(!s) return 0;
+  let t=0; for(const k in scoring){ if(s[k]!=null) t+=s[k]*scoring[k]; }
+  return t;
+}
+function teamProjection(m,scoring){
+  if(!m||!m.starters) return null;
+  let t=0;
+  m.starters.forEach(pid=>{
+    const cur=(m.players_points||{})[pid]||0;
+    const p=PLAYERS?PLAYERS[pid]:null;
+    const ts=p?TEAMSTATE[p.team]:null;
+    const proj=projPts(pid,scoring);
+    if(!ts||ts.state==="post") t+=cur;
+    else if(ts.state==="pre") t+=proj;
+    else t+=cur+Math.max(0,proj-cur)*ts.rem;
+  });
+  return t;
+}
 async function loadTeamStates(week,season){
   try{
     const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2&dates=${season}`);
     const d=await r.json(); TEAMSTATE={};
-    (d.events||[]).forEach(ev=>{ const st=ev.status&&ev.status.type?ev.status.type.state:"pre";
-      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]=st; }); });
+    (d.events||[]).forEach(ev=>{
+      const st=ev.status&&ev.status.type?ev.status.type.state:"pre";
+      let rem=st==="pre"?1:0;
+      if(st==="in"){
+        const per=ev.status.period||1, clk=(ev.status.displayClock||"15:00").split(":");
+        const cm=parseInt(clk[0])+(parseInt(clk[1]||"0")/60);
+        const elapsed=(per-1)*15+(15-cm);
+        rem=Math.max(0,Math.min(1,1-elapsed/60));
+      }
+      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]={state:st,rem}; });
+    });
   }catch(e){ TEAMSTATE={}; }
 }
 const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
@@ -96,7 +130,7 @@ async function loadUser(username){
     currentUser=user;
     const week=state.week, season=state.season;
     const leagues=await get(`/user/${user.user_id}/leagues/nfl/${season}`);
-    await loadTeamStates(week,season);
+    await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
     const cards=[];
     for(const lg of leagues){
       if(lg.settings.best_ball===1) continue; // ligas Best Ball no se trackean
@@ -130,7 +164,9 @@ async function loadUser(username){
           diff=myM.points-om.points;
           status=diff>0?"w":(diff<0?"l":"t");
         }
-        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,
+        const myProj=teamProjection(myM,lg.scoring_settings||{});
+        const opProj=opp.m?teamProjection(opp.m,lg.scoring_settings||{}):null;
+        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
       }catch(e){ /* skip league */ }
     }
@@ -153,7 +189,7 @@ async function loadUser(username){
 
 function remaining(m){
   if(!PLAYERS||!m.starters) return null;
-  let n=0; m.starters.forEach(pid=>{const p=PLAYERS[pid]; if(p&&TEAMSTATE[p.team]==="pre") n++;});
+  let n=0; m.starters.forEach(pid=>{const p=PLAYERS[pid]; const ts=p?TEAMSTATE[p.team]:null; if(ts&&ts.state==="pre") n++;});
   return n;
 }
 function cardHtml(c,i,week){
@@ -168,6 +204,7 @@ function cardHtml(c,i,week){
       <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
     </div>
     <div class="meta"><span>${diffTxt}</span><span id="rem${i}"></span></div>
+    ${c.myProj!=null?`<div class="meta"><span>Proyección final: <b style="color:var(--txt)">${f1(c.myProj)}</b>${c.opProj!=null?` vs <b style="color:var(--txt)">${f1(c.opProj)}</b> · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span></div>`:""}
     <button class="btn" id="btn${i}">Ver titulares</button>
     <div class="det" id="det${i}"></div>
   </div>`;
@@ -183,9 +220,10 @@ async function toggleDetail(c,i){
     if(!m||!m.starters) return "";
     const rows=m.starters.map(pid=>{
       const p=PLAYERS[pid]||{}; const pts=(m.players_points||{})[pid]||0;
-      const st=TEAMSTATE[p.team];
+      const ts=TEAMSTATE[p.team]; const st=ts?ts.state:null;
       const stTxt=st==="pre"?'<span class="pend">por jugar</span>':(st==="in"?"en vivo":"final");
-      return `<div class="pl"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt}</span></span><span class="pt">${f1(pts)}</span></div>`;
+      const pj=projPts(pid,c.lg.scoring_settings||{});
+      return `<div class="pl"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt} · proy. ${f1(pj)}</span></span><span class="pt">${f1(pts)}</span></div>`;
     }).join("");
     return `<div style="font-weight:700;font-size:13px;margin:6px 0 4px">${title} — ${f1(m.points)}</div>`+rows;
   };
