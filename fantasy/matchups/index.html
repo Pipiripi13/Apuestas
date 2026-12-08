@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Matchups en Vivo — Sleeper</title>
+<style>
+  :root{--bg:#0b1220;--card:#141d31;--card2:#1a2742;--line:#263453;--txt:#eef2fb;--mut:#93a3c4;--acc:#38bdf8;--grn:#34d399;--yel:#fbbf24;--red:#f87171}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 12px 40px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px}
+  .sub{color:var(--mut);font-size:13px;margin:4px 0 14px}
+  .live{color:var(--grn);font-weight:600}
+  .search{display:flex;gap:8px;margin-bottom:14px}
+  .search input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:16px;outline:none}
+  .search input:focus{border-color:var(--acc)}
+  .search button{background:var(--acc);color:#06263a;border:none;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{font-size:19px;display:block}
+  .stat span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+  .lg{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .lg .nm{font-weight:700;font-size:15px}
+  .tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap;background:var(--card2);color:var(--mut)}
+  .tag.w{background:rgba(52,211,153,.15);color:var(--grn)}
+  .tag.l{background:rgba(248,113,113,.13);color:var(--red)}
+  .tag.t{background:rgba(251,191,36,.15);color:var(--yel)}
+  .vs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tm{flex:1;min-width:0}
+  .tm .n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tm .r{color:var(--mut);font-size:11px}
+  .tm.r{text-align:right}
+  .sc{font-weight:800;font-size:21px;min-width:118px;text-align:center}
+  .sc small{display:block;font-size:10px;color:var(--mut);font-weight:600}
+  .win{color:var(--grn)} .lose{color:var(--mut)}
+  .meta{color:var(--mut);font-size:12px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .det{margin-top:10px;border-top:1px solid #1c2947;padding-top:8px;display:none}
+  .det.open{display:block}
+  .pl{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid #182440}
+  .pl:last-child{border-bottom:none}
+  .pl .pos{color:var(--acc);font-weight:700;font-size:11px;margin-right:6px}
+  .pl .st{color:var(--mut);font-size:11px}
+  .pl .pt{font-weight:700}
+  .pl .pend{color:var(--yel)}
+  .btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;margin-top:10px;width:100%}
+  .err{background:rgba(248,113,113,.12);border:1px solid var(--red);border-radius:12px;padding:14px;font-size:14px;display:none;margin-bottom:12px}
+  .note{color:var(--mut);font-size:12px;line-height:1.55;margin-top:12px}
+  .load{color:var(--mut);text-align:center;padding:24px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏈 Mis Matchups en Vivo</h1>
+  <div class="sub">Todos tus partidos de Sleeper en una sola pantalla · <span class="live" id="upd">escribe tu usuario</span></div>
+  <div class="search">
+    <input id="user" type="text" placeholder="Usuario de Sleeper (ej. pipiripi)" autocapitalize="none" autocomplete="off">
+    <button id="go">Ver</button>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="strip" id="strip" style="display:none">
+    <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
+    <div class="stat"><b id="sWin" style="color:var(--grn)">–</b><span>Ganando</span></div>
+    <div class="stat"><b id="sLose" style="color:var(--red)">–</b><span>Perdiendo</span></div>
+    <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
+  </div>
+  <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
+  <p class="note">Datos en vivo desde la API pública de Sleeper (y estados de partido desde ESPN), actualizados en tu navegador cada 60 segundos. Ordenado por el partido más cerrado primero.</p>
+</div>
+
+<script>
+const API="https://api.sleeper.app/v1";
+const $=id=>document.getElementById(id);
+const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
+let PLAYERS=null, TEAMSTATE={}, currentUser=null, timer=null;
+
+async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error("http "+r.status);return r.json();}
+async function loadPlayers(){ if(PLAYERS) return PLAYERS; PLAYERS=await get("/players/nfl"); return PLAYERS; }
+async function loadTeamStates(week,season){
+  try{
+    const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2&dates=${season}`);
+    const d=await r.json(); TEAMSTATE={};
+    (d.events||[]).forEach(ev=>{ const st=ev.status&&ev.status.type?ev.status.type.state:"pre";
+      (ev.competitions[0].competitors||[]).forEach(c=>{ TEAMSTATE[c.team.abbreviation]=st; }); });
+  }catch(e){ TEAMSTATE={}; }
+}
+const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
+
+async function loadUser(username){
+  $("err").style.display="none";
+  $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
+  try{
+    const [state,user]=await Promise.all([get("/state/nfl"),get("/user/"+encodeURIComponent(username))]);
+    if(!user||!user.user_id) throw new Error("nouser");
+    currentUser=user;
+    const week=state.week, season=state.season;
+    const leagues=await get(`/user/${user.user_id}/leagues/nfl/${season}`);
+    await loadTeamStates(week,season);
+    const cards=[];
+    for(const lg of leagues){
+      try{
+        const [rosters,users,matchups]=await Promise.all([
+          get("/league/"+lg.league_id+"/rosters"),get("/league/"+lg.league_id+"/users"),get("/league/"+lg.league_id+"/matchups/"+week)]);
+        const mine=rosters.find(r=>r.owner_id===user.user_id);
+        if(!mine) continue;
+        const uname={}; users.forEach(u=>{uname[u.user_id]={name:(u.metadata&&u.metadata.team_name)||u.display_name,owner:u.display_name};});
+        const tname=rid=>{const r=rosters.find(x=>x.roster_id===rid);return r?uname[r.owner_id]:{name:"Equipo "+rid,owner:""};};
+        const rec=rid=>{const r=rosters.find(x=>x.roster_id===rid);return r?r.settings.wins+"-"+r.settings.losses:"";};
+        // standings position
+        const sorted=[...rosters].sort((a,b)=>(b.settings.wins-a.settings.wins)||((b.settings.fpts+(b.settings.fpts_decimal||0)/100)-(a.settings.fpts+(a.settings.fpts_decimal||0)/100)));
+        const pos=sorted.findIndex(r=>r.roster_id===mine.roster_id)+1;
+        const myM=matchups.find(m=>m.roster_id===mine.roster_id);
+        if(!myM) continue;
+        const isBB=lg.settings.best_ball===1, isGuil=lg.settings.type===3;
+        let opp=null, status="", diff=0, extra="";
+        if(isBB||isGuil){
+          const ranks=[...matchups].sort((a,b)=>b.points-a.points);
+          const rank=ranks.findIndex(m=>m.roster_id===mine.roster_id)+1;
+          const beat=matchups.filter(m=>m.points<myM.points).length;
+          status=isGuil?(rank===matchups.length?"l":"w"):(rank<=matchups.length/2?"w":"l");
+          diff=myM.points-(ranks[rank]&&ranks[rank].points||0);
+          extra=isGuil?`Puesto ${rank} de ${matchups.length} esta semana · el último queda eliminado`:`Puesto ${rank} de ${matchups.length} esta semana · le ganas a ${beat}`;
+          opp={name:isGuil?"Contra la guillotina":"Contra la liga",owner:"",points:null};
+        }else{
+          const om=matchups.find(m=>m.matchup_id===myM.matchup_id&&m.roster_id!==mine.roster_id);
+          if(!om) continue;
+          opp={...tname(om.roster_id),points:om.points,rec:rec(om.roster_id),m:om};
+          diff=myM.points-om.points;
+          status=diff>0?"w":(diff<0?"l":"t");
+        }
+        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,
+          myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
+      }catch(e){ /* skip league */ }
+    }
+    cards.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff));
+    const wins=cards.filter(c=>c.status==="w").length, losses=cards.filter(c=>c.status==="l").length;
+    const pts=cards.reduce((s,c)=>s+(c.myM.points||0),0);
+    $("strip").style.display="grid";
+    $("sLigas").textContent=cards.length; $("sWin").textContent=wins; $("sLose").textContent=losses; $("sPts").textContent=f1(pts);
+    $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,week)).join("")||'<div class="load">Sin partidos esta semana.</div>';
+    cards.forEach((c,i)=>{
+      const btn=$("btn"+i); if(btn) btn.onclick=()=>toggleDetail(c,i);
+    });
+    $("upd").textContent="En vivo · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }catch(e){
+    $("err").style.display="block";
+    $("err").textContent=e.message==="nouser"?"No encontré ese usuario en Sleeper. Revisa el nombre (sin @).":"Hubo un problema cargando los datos. Intenta de nuevo.";
+    $("list").innerHTML="";
+  }
+}
+
+function remaining(m){
+  if(!PLAYERS||!m.starters) return null;
+  let n=0; m.starters.forEach(pid=>{const p=PLAYERS[pid]; if(p&&TEAMSTATE[p.team]==="pre") n++;});
+  return n;
+}
+function cardHtml(c,i,week){
+  const stTxt=c.status==="w"?"Ganando":(c.status==="l"?"Perdiendo":"Empate");
+  const myPts=f1(c.myM.points), opPts=c.opp.points==null?"—":f1(c.opp.points);
+  const diffTxt=c.opp.points==null?c.extra:(c.diff>0?`+${f1(c.diff)} a tu favor`:(c.diff<0?`${f1(c.diff)} en contra`:"Empate"));
+  return `<div class="card">
+    <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
+    <div class="vs">
+      <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
+      <div class="sc"><span class="${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="${c.status==="l"?"win":"lose"}">${opPts}</span></div>
+      <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
+    </div>
+    <div class="meta"><span>${diffTxt}</span><span id="rem${i}"></span></div>
+    <button class="btn" id="btn${i}">Ver titulares</button>
+    <div class="det" id="det${i}"></div>
+  </div>`;
+}
+async function toggleDetail(c,i){
+  const det=$("det"+i);
+  if(det.classList.contains("open")){det.classList.remove("open");$("btn"+i).textContent="Ver titulares";return;}
+  det.innerHTML='<div class="load">Cargando jugadores…</div>'; det.classList.add("open");
+  await loadPlayers();
+  const remMine=remaining(c.myM), remOpp=c.opp.m?remaining(c.opp.m):null;
+  if(remMine!=null) $("rem"+i).textContent=`Te quedan ${remMine} por jugar${remOpp!=null?` · rival ${remOpp}`:""}`;
+  const list=(m,title)=>{
+    if(!m||!m.starters) return "";
+    const rows=m.starters.map(pid=>{
+      const p=PLAYERS[pid]||{}; const pts=(m.players_points||{})[pid]||0;
+      const st=TEAMSTATE[p.team];
+      const stTxt=st==="pre"?'<span class="pend">por jugar</span>':(st==="in"?"en vivo":"final");
+      return `<div class="pl"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt}</span></span><span class="pt">${f1(pts)}</span></div>`;
+    }).join("");
+    return `<div style="font-weight:700;font-size:13px;margin:6px 0 4px">${title} — ${f1(m.points)}</div>`+rows;
+  };
+  det.innerHTML=list(c.myM,c.myName.name)+(c.opp.m?list(c.opp.m,c.opp.name):"");
+  $("btn"+i).textContent="Ocultar titulares";
+}
+
+function start(){
+  const u=$("user").value.trim().replace(/^@/,"");
+  if(!u) return;
+  localStorage.setItem("sleeperUser",u);
+  loadUser(u);
+  if(timer) clearInterval(timer);
+  timer=setInterval(()=>loadUser(u),60000);
+}
+$("go").onclick=start;
+$("user").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
+const q=new URLSearchParams(location.search).get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
+$("user").value=q; start();
+</script>
+</body>
+</html>
