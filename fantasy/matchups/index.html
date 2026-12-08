@@ -208,6 +208,7 @@
     </div>
     <div class="psum2" id="playersSummary">Cargando jugadores…</div>
     <div class="chips" id="playerChips">
+      <button class="chip on" id="startersToggle">⭐ Solo titulares</button>
       <button class="chip on" data-f="all">Todos</button>
       <button class="chip" data-f="fav">Solo a favor</button>
       <button class="chip" data-f="against">Solo en contra</button>
@@ -221,7 +222,7 @@
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: solo titulares de la semana elegida, sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
+  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
 </div>
 
 <script>
@@ -232,6 +233,22 @@ let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[
 let CURRENT_WEEK=null, SELECTED_WEEK=null, CURRENT_USERNAME=null, PROJ_BY_WEEK={}, SEASON=null;
 let SELECTED_LEAGUES=null, LAST_PLAYER_PID=null; // null = todas las ligas
 let LOAD_SEQ=0; // guardia contra cargas simultáneas (cambio de semana + refresco)
+let STARTERS_ONLY=true; // filtro «Solo titulares» de la pestaña Jugadores
+function loadStartersOnly(){
+  STARTERS_ONLY=true;
+  if(!CURRENT_USERNAME) return;
+  const v=localStorage.getItem("startersOnly:"+CURRENT_USERNAME.toLowerCase());
+  if(v==="0") STARTERS_ONLY=false;
+}
+function saveStartersOnly(){
+  if(CURRENT_USERNAME) localStorage.setItem("startersOnly:"+CURRENT_USERNAME.toLowerCase(),STARTERS_ONLY?"1":"0");
+  renderStartersToggle();
+}
+function renderStartersToggle(){
+  const b=$("startersToggle"); if(!b) return;
+  b.classList.toggle("on",STARTERS_ONLY);
+  b.textContent=STARTERS_ONLY?"⭐ Solo titulares":"⭐ Solo titulares: apagado";
+}
 const MAX_WEEK=18;
 function leagueSelected(lg){ return SELECTED_LEAGUES===null||SELECTED_LEAGUES.has(lg.league_id); }
 function saveLeagueFilter(){
@@ -423,15 +440,15 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 let PLAYER_FILTER="all", PLAYERS_VIEW=[];
 function computePlayersView(){
   const map={}, seen=new Set();
-  const add=(pid,side,league,detail,leagueId)=>{
+  const add=(pid,side,league,detail,leagueId,kind)=>{
     if(!pid||pid==="0") return;
     const key=pid+"|"+side+"|"+(leagueId||league);
-    if(seen.has(key)) return; // cada liga cuenta una sola vez por lado
+    if(seen.has(key)) return; // cada liga cuenta una sola vez por lado (titular gana sobre banca)
     seen.add(key);
     const p=PLAYERS?PLAYERS[pid]:null;
     if(!p||!p.full_name) return;
     if(!map[pid]) map[pid]={pid,name:p.full_name,pos:p.position||"",team:p.team||"",inj:p.injury_status||"",fav:[],against:[]};
-    map[pid][side].push({league,detail});
+    map[pid][side].push({league,detail,kind:kind||"T"});
   };
   for(const L of LEAGUES_DATA){
     if(L.lg.settings.best_ball===1) continue; // Best Ball no cuenta
@@ -441,17 +458,33 @@ function computePlayersView(){
     if(!myM) continue;
     const isGuil=L.lg.settings.type===3;
     const oppM=L.oppRosterId!=null?L.matchups.find(m=>m.roster_id===L.oppRosterId):null;
-    (myM.starters||[]).forEach(pid=>add(pid,"fav",L.lg.name,isGuil?"Tu titular · Guillotine":(oppM?"Tu titular · vs "+tname2(L.oppRosterId):"Tu titular"),L.lg.league_id));
+    const myStarters=new Set((myM.starters||[]).filter(x=>x&&x!=="0"));
+    (myM.starters||[]).forEach(pid=>add(pid,"fav",L.lg.name,isGuil?"Tu titular · Guillotine":(oppM?"Tu titular · vs "+tname2(L.oppRosterId):"Tu titular"),L.lg.league_id,"T"));
+    if(!STARTERS_ONLY){
+      const myRoster=L.rosters.find(r=>r.roster_id===L.myRosterId);
+      ((myRoster&&myRoster.players)||[]).forEach(pid=>{ if(!myStarters.has(pid)) add(pid,"fav",L.lg.name,isGuil?"Tu banca · Guillotine":(oppM?"Tu banca · vs "+tname2(L.oppRosterId):"Tu banca"),L.lg.league_id,"B"); });
+    }
     if(oppM){
-      (oppM.starters||[]).forEach(pid=>add(pid,"against",L.lg.name,"Titular de "+tname2(L.oppRosterId),L.lg.league_id));
+      const oppStarters=new Set((oppM.starters||[]).filter(x=>x&&x!=="0"));
+      (oppM.starters||[]).forEach(pid=>add(pid,"against",L.lg.name,"Titular de "+tname2(L.oppRosterId),L.lg.league_id,"T"));
+      if(!STARTERS_ONLY){
+        const oppRoster=L.rosters.find(r=>r.roster_id===L.oppRosterId);
+        ((oppRoster&&oppRoster.players)||[]).forEach(pid=>{ if(!oppStarters.has(pid)) add(pid,"against",L.lg.name,"Banca de "+tname2(L.oppRosterId),L.lg.league_id,"B"); });
+      }
     }else if(isGuil){
       // En Guillotine un jugador puede ser titular de varios equipos: la liga cuenta una sola vez por lado.
-      const byPid={};
+      const byPid={}, allStarters=new Set(myStarters);
       for(const m of L.matchups){
         if(m.roster_id===L.myRosterId) continue;
-        (m.starters||[]).forEach(pid=>{ if(pid&&pid!=="0"){ (byPid[pid]=byPid[pid]||[]).push(tname2(m.roster_id)); } });
+        (m.starters||[]).forEach(pid=>{ if(pid&&pid!=="0"){ (byPid[pid]=byPid[pid]||[]).push(tname2(m.roster_id)); allStarters.add(pid); } });
       }
-      for(const pid in byPid) add(pid,"against",L.lg.name,"Titular de "+byPid[pid].join(", ")+" · Guillotine",L.lg.league_id);
+      for(const pid in byPid) add(pid,"against",L.lg.name,"Titular de "+byPid[pid].join(", ")+" · Guillotine",L.lg.league_id,"T");
+      if(!STARTERS_ONLY){
+        for(const r of L.rosters){
+          if(r.roster_id===L.myRosterId) continue;
+          (r.players||[]).forEach(pid=>{ if(!allStarters.has(pid)) add(pid,"against",L.lg.name,"Banca de "+tname2(r.roster_id)+" · Guillotine",L.lg.league_id,"B"); });
+        }
+      }
     }
   }
   const rows=Object.values(map).map(r=>({...r,total:r.fav.length+r.against.length}));
@@ -465,8 +498,8 @@ function renderPlayers(){
   const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
   const wkTxt=WEEK?` en la <b style="color:var(--txt)">semana ${WEEK}</b>`:"";
   $("playersSummary").innerHTML=PLAYERS_VIEW.length
-    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> titulares${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
-    : (LEAGUES_DATA.length?"Ningún jugador titular en las ligas seleccionadas para esta semana.":"Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».");
+    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> ${STARTERS_ONLY?"titulares":"(titulares y banca)"}${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
+    : (LEAGUES_DATA.length?"Ningún jugador en las ligas seleccionadas para esta semana.":"Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».");
   let rows=PLAYERS_VIEW;
   if(PLAYER_FILTER==="fav") rows=rows.filter(r=>r.fav.length&&!r.against.length);
   else if(PLAYER_FILTER==="against") rows=rows.filter(r=>r.against.length&&!r.fav.length);
@@ -476,9 +509,15 @@ function renderPlayers(){
     const n=r[side].length;
     return `<button class="numbtn ${side==="fav"?"fav":"against"}${n?"":" zero"}" data-pid="${r.pid}" data-side="${side}" ${n?"":'disabled'} aria-label="${esc(r.name)} ${side==="fav"?"a favor":"en contra"}: ${n} ligas">${n}</button>`;
   };
+  const tb=r=>{
+    if(STARTERS_ONLY) return "";
+    const fT=r.fav.filter(x=>x.kind==="T").length, fB=r.fav.length-fT, aT=r.against.filter(x=>x.kind==="T").length, aB=r.against.length-aT;
+    if(!fB&&!aB) return "";
+    return `<span class="pm">A favor ${fT}T·${fB}B · En contra ${aT}T·${aB}B</span>`;
+  };
   $("playersList").innerHTML=`<table class="players"><tr><th>Jugador</th><th>A favor</th><th>En contra</th><th>Total</th></tr>`+
     rows.map(r=>`<tr>
-      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span></td>
+      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span>${tb(r)}</td>
       <td>${num(r,"fav")}</td>
       <td>${num(r,"against")}</td>
       <td><span class="tot">${r.total}</span></td>
@@ -609,7 +648,7 @@ async function loadUser(username,weekOverride){
   const stale=()=>mySeq!==LOAD_SEQ;
   closeModal();
   $("err").style.display="none";
-  if(CURRENT_USERNAME!==username){ CURRENT_USERNAME=username; loadLeagueFilter(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; }
+  if(CURRENT_USERNAME!==username){ CURRENT_USERNAME=username; loadLeagueFilter(); loadStartersOnly(); renderStartersToggle(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; }
   $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
   $("playersList").innerHTML='<div class="load">Cargando jugadores…</div>';
   try{
@@ -805,7 +844,8 @@ $("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal();
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("modal").classList.contains("open")) closeModal(); });
 $("tabMatchups").onclick=()=>setTab("matchups");
 $("tabJugadores").onclick=()=>setTab("jugadores");
-document.querySelectorAll("#playerChips .chip").forEach(el=>{ el.onclick=()=>{
+$("startersToggle").onclick=()=>{ STARTERS_ONLY=!STARTERS_ONLY; saveStartersOnly(); renderPlayers(); };
+document.querySelectorAll("#playerChips .chip[data-f]").forEach(el=>{ el.onclick=()=>{
   PLAYER_FILTER=el.dataset.f;
   document.querySelectorAll("#playerChips .chip").forEach(c=>c.classList.toggle("on",c===el));
   renderPlayers();
@@ -834,7 +874,7 @@ if(wParam>=1&&wParam<=MAX_WEEK) SELECTED_WEEK=wParam;
 setTab(location.hash==="#jugadores"?"jugadores":"matchups",false);
 renderWeekSel();
 const q=params.get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
-$("user").value=q; CURRENT_USERNAME=q; updateUrl(false); start();
+$("user").value=q; CURRENT_USERNAME=q; loadStartersOnly(); renderStartersToggle(); updateUrl(false); start();
 </script>
 </body>
 </html>
