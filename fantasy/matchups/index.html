@@ -44,6 +44,14 @@
   .pl .st{color:var(--mut);font-size:11px}
   .pl .pt{font-weight:700}
   .pl .pend{color:var(--yel)}
+  .pl.live{background:rgba(52,211,153,.08);border-left:3px solid var(--grn);padding-left:8px}
+  .pl.pre{background:rgba(251,191,36,.06);border-left:3px solid var(--yel);padding-left:8px}
+  .pl.final{opacity:.55;border-left:3px solid transparent;padding-left:8px}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--grn);margin-right:4px;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.3}100%{opacity:1}}
+  .st-live{color:var(--grn);font-weight:700}
+  .st-pre{color:var(--yel);font-weight:700}
+  .st-final{color:var(--mut)}
   .btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;margin-top:10px;width:100%}
   .err{background:rgba(248,113,113,.12);border:1px solid var(--red);border-radius:12px;padding:14px;font-size:14px;display:none;margin-bottom:12px}
   .note{color:var(--mut);font-size:12px;line-height:1.55;margin-top:12px}
@@ -192,8 +200,18 @@ async function loadUser(username){
 
 function remaining(m){
   if(!PLAYERS||!m.starters) return null;
-  let n=0; m.starters.forEach(pid=>{const p=PLAYERS[pid]; const ts=p?TEAMSTATE[p.team]:null; if(ts&&ts.state==="pre") n++;});
-  return n;
+  let live=0, pre=0;
+  m.starters.forEach(pid=>{const p=PLAYERS[pid]; const ts=p?TEAMSTATE[p.team]:null;
+    if(ts&&ts.state==="in") live++; else if(ts&&ts.state==="pre") pre++;});
+  return {live,pre,total:live+pre};
+}
+function remTxt(r){
+  if(!r) return "";
+  if(r.total===0) return "Todos tus jugadores ya jugaron";
+  const parts=[];
+  if(r.live) parts.push(r.live+" jugando");
+  if(r.pre) parts.push(r.pre+" por empezar");
+  return "En juego: "+r.total+" ("+parts.join(" · ")+")";
 }
 function cardHtml(c,i,week){
   const stTxt=c.status==="w"?"Ganando":(c.status==="l"?"Perdiendo":"Empate");
@@ -206,7 +224,7 @@ function cardHtml(c,i,week){
       <div class="sc"><span class="${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="${c.status==="l"?"win":"lose"}">${opPts}</span></div>
       <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
     </div>
-    <div class="meta"><span>${diffTxt}</span><span id="rem${i}"></span></div>
+    <div class="meta"><span>${diffTxt}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
     ${c.myProj!=null?`<div class="meta"><span>Proyección final: <b style="color:var(--txt)">${f1(c.myProj)}</b>${c.opProj!=null?` vs <b style="color:var(--txt)">${f1(c.opProj)}</b> · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span></div>`:""}
     <button class="btn" id="btn${i}">Ver titulares</button>
     <div class="det" id="det${i}"></div>
@@ -218,15 +236,21 @@ async function toggleDetail(c,i){
   det.innerHTML='<div class="load">Cargando jugadores…</div>'; det.classList.add("open");
   await loadPlayers();
   const remMine=remaining(c.myM), remOpp=c.opp.m?remaining(c.opp.m):null;
-  if(remMine!=null) $("rem"+i).textContent=`Te quedan ${remMine} por jugar${remOpp!=null?` · rival ${remOpp}`:""}`;
+  if(remMine!=null) $("rem"+i).textContent=remTxt(remMine)+(remOpp!=null?` · rival: ${remOpp.total} en juego`:"");
   const list=(m,title)=>{
     if(!m||!m.starters) return "";
-    const rows=m.starters.map(pid=>{
+    const order={in:0,pre:1,post:2};
+    const sorted=[...m.starters].sort((a,b)=>{
+      const sa=TEAMSTATE[(PLAYERS[a]||{}).team], sb=TEAMSTATE[(PLAYERS[b]||{}).team];
+      return (order[sa?sa.state:"post"]??2)-(order[sb?sb.state:"post"]??2);
+    });
+    const rows=sorted.map(pid=>{
       const p=PLAYERS[pid]||{}; const pts=(m.players_points||{})[pid]||0;
-      const ts=TEAMSTATE[p.team]; const st=ts?ts.state:null;
-      const stTxt=st==="pre"?'<span class="pend">por jugar</span>':(st==="in"?"en vivo":"final");
+      const ts=TEAMSTATE[p.team]; const st=ts?ts.state:"post";
+      const cls=st==="in"?"live":(st==="pre"?"pre":"final");
+      const stTxt=st==="in"?'<span class="st-live"><span class="dot"></span>en vivo</span>':(st==="pre"?'<span class="st-pre">por jugar</span>':'<span class="st-final">final</span>');
       const pj=projPts(pid,c.lg.scoring_settings||{});
-      return `<div class="pl"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt} · proy. ${f1(pj)}</span></span><span class="pt">${f1(pts)}</span></div>`;
+      return `<div class="pl ${cls}"><span><span class="pos">${p.position||""}</span>${p.full_name||pid} <span class="st">${p.team||""} · ${stTxt} · proy. ${f1(pj)}</span></span><span class="pt">${f1(pts)}</span></div>`;
     }).join("");
     return `<div style="font-weight:700;font-size:13px;margin:6px 0 4px">${title} — ${f1(m.points)}</div>`+rows;
   };
