@@ -32,8 +32,10 @@
   .tm .n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tm .r{color:var(--mut);font-size:11px}
   .tm.r{text-align:right}
-  .sc{font-weight:800;font-size:21px;min-width:118px;text-align:center}
+  .sc{font-weight:800;font-size:26px;min-width:150px;text-align:center;line-height:1.15}
   .sc small{display:block;font-size:10px;color:var(--mut);font-weight:600}
+  .sc .proj{display:block;font-size:16px;color:var(--acc);font-weight:800;margin-top:3px}
+  .sc .projlab{font-size:9px;color:var(--mut);font-weight:700;letter-spacing:.5px}
   .win{color:var(--grn)} .lose{color:var(--mut)}
   .meta{color:var(--mut);font-size:12px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .det{margin-top:10px;border-top:1px solid #1c2947;padding-top:8px;display:none}
@@ -90,7 +92,7 @@
     <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
   </div>
   <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
-  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Orden: primero los partidos en pelea (con jugadores aún en juego), del más cerrado al más alejado; al final, los ya definidos. Verde oscuro = en pelea · morado oscuro = definido.</p>
+  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Orden: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos (sin jugadores en juego o matemáticamente imposibles de remontar). Verde oscuro = en pelea · morado oscuro = definido. En el centro: puntos reales y, debajo, la proyección.</p>
 </div>
 
 <script>
@@ -104,6 +106,7 @@ function renderCards(){
   if(NOSPOILER) cards.sort((a,b)=>a.lg.name.localeCompare(b.lg.name));
   else cards.sort((a,b)=>{
     if(a.enPelea!==b.enPelea) return a.enPelea?-1:1;
+    if(a.enPelea) return a.sortKey-b.sortKey;
     return Math.abs(a.diff)-Math.abs(b.diff);
   });
   $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,WEEK)).join("")||'<div class="load">Sin partidos esta semana.</div>';
@@ -131,6 +134,20 @@ async function loadProjections(week,season){
 function projPts(pid,scoring){
   const s=PROJ&&PROJ[pid]; if(!s) return 0;
   let t=0; for(const k in scoring){ if(s[k]!=null) t+=s[k]*scoring[k]; }
+  return t;
+}
+function teamCeiling(m,scoring){
+  if(!m||!m.starters) return null;
+  let t=0;
+  m.starters.forEach(pid=>{
+    const cur=(m.players_points||{})[pid]||0;
+    const p=PLAYERS?PLAYERS[pid]:null;
+    const ts=p?TEAMSTATE[p.team]:null;
+    const proj=projPts(pid,scoring);
+    if(!ts||ts.state==="post") t+=cur;
+    else if(ts.state==="pre") t+=proj*1.8;
+    else t+=cur+Math.max(0,proj-cur)*ts.rem*2.0+4;
+  });
   return t;
 }
 function teamProjection(m,scoring){
@@ -214,8 +231,23 @@ async function loadUser(username){
         const myProj=teamProjection(myM,lg.scoring_settings||{});
         const opProj=opp.m?teamProjection(opp.m,lg.scoring_settings||{}):null;
         const remMine=remaining(myM), remOpp=opp.m?remaining(opp.m):null;
-        const enPelea=((remMine?remMine.total:0)+(remOpp?remOpp.total:0))>0;
-        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,
+        const anyLeft=((remMine?remMine.total:0)+(remOpp?remOpp.total:0))>0;
+        let mathDone=false, sortKey=999;
+        if(opp.m){
+          const myCeil=teamCeiling(myM,lg.scoring_settings||{}), opCeil=teamCeiling(opp.m,lg.scoring_settings||{});
+          if(myM.points>opp.m.points) mathDone=opCeil<myM.points;
+          else if(opp.m.points>myM.points) mathDone=myCeil<opp.m.points;
+          sortKey=(myProj!=null&&opProj!=null)?Math.abs(myProj-opProj):Math.abs(diff);
+        }else if(isGuil){
+          const myCeil=teamCeiling(myM,lg.scoring_settings||{});
+          const others=matchups.filter(m=>m.roster_id!==mine.roster_id);
+          const minPts=Math.min(...others.map(m=>m.points));
+          mathDone=myCeil<minPts;
+          const projs=matchups.map(m=>teamProjection(m,lg.scoring_settings||{}));
+          sortKey=myProj-Math.min(...projs);
+        }
+        const enPelea=anyLeft&&!mathDone;
+        cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,sortKey,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
       }catch(e){ /* skip league */ }
     }
@@ -256,11 +288,10 @@ function cardHtml(c,i,week){
     <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag ${c.enPelea?"peleaT":"defT"}">${c.enPelea?"En pelea":"Definido"}</span> <span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
     <div class="vs">
       <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
-      <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span></div>
+      <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span>${c.myProj!=null?`<span class="proj"><span class="projlab">PROY.</span> <span class="v">${f1(c.myProj)}</span>${c.opProj!=null?` – <span class="v">${f1(c.opProj)}</span>`:""}</span>`:""}</div>
       <div class="tm r"><div class="n">${c.opp.name}</div><div class="r">${c.opp.rec||""}${c.opp.owner?" · @"+c.opp.owner:""}</div></div>
     </div>
-    <div class="meta diffline"><span>${diffTxt}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
-    ${c.myProj!=null?`<div class="meta projline"><span>Proyección final: <b style="color:var(--txt)">${f1(c.myProj)}</b>${c.opProj!=null?` vs <b style="color:var(--txt)">${f1(c.opProj)}</b> · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span></div>`:""}
+    <div class="meta diffline"><span>${diffTxt}${c.myProj!=null&&c.opProj!=null?` · ${c.myProj>c.opProj?'<span style="color:var(--grn)">proyectado a ganar por '+f1(c.myProj-c.opProj)+'</span>':(c.myProj<c.opProj?'<span style="color:var(--red)">proyectado a perder por '+f1(c.opProj-c.myProj)+'</span>':"empate proyectado")}`:""}</span><span id="rem${i}">${remTxt(remaining(c.myM))}${c.opp.m?` · rival: ${remaining(c.opp.m).total} en juego`:""}</span></div>
     <button class="btn" id="btn${i}">Ver titulares</button>
     <div class="det" id="det${i}"></div>
   </div>`;
