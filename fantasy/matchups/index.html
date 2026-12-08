@@ -114,6 +114,33 @@
   .towner{color:var(--mut);font-size:11px}
   .cutnote{color:var(--yel);font-size:11px;margin-top:8px}
   body.nospoiler table.stand th:nth-child(4),body.nospoiler table.stand th:nth-child(5),body.nospoiler table.stand th:nth-child(6),body.nospoiler table.stand td:nth-child(4),body.nospoiler table.stand td:nth-child(5),body.nospoiler table.stand td:nth-child(6){display:none}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut);padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+  .tab.on{background:var(--acc);border-color:var(--acc);color:#06263a}
+  .chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--mut);padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer}
+  .chip.on{background:var(--card2);border-color:var(--acc);color:var(--txt)}
+  .psum2{color:var(--mut);font-size:13px;margin-bottom:12px;line-height:1.5}
+  table.players{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table.players th{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.5px;text-align:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+  table.players th:first-child{text-align:left;padding-left:14px}
+  table.players td{padding:8px 6px;border-bottom:1px solid #1c2947;text-align:center;vertical-align:middle}
+  table.players tr:last-child td{border-bottom:none}
+  table.players td.pname{text-align:left;padding-left:14px;min-width:0}
+  .pname .pn{font-weight:700;font-size:14px;cursor:pointer}
+  .pname .pm{color:var(--mut);font-size:11px;display:block;margin-top:2px}
+  .pname .pos{color:var(--acc);font-weight:700;font-size:11px;margin-right:6px}
+  .crossed{color:var(--yel);font-size:10px;font-weight:700}
+  .numbtn{min-width:46px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:17px;font-weight:800;cursor:pointer;padding:6px 10px}
+  .numbtn.fav{color:var(--grn)}
+  .numbtn.against{color:var(--red)}
+  .numbtn.zero{opacity:.35;cursor:default}
+  .tot{font-weight:800;font-size:16px}
+  .lgitem{padding:11px 2px;border-bottom:1px solid #1c2947}
+  .lgitem:last-child{border-bottom:none}
+  .lgitem .ln{font-weight:700;font-size:15px}
+  .lgitem .ld{color:var(--mut);font-size:12px;margin-top:2px}
+  .mbox.small{max-width:460px}
 </style>
 </head>
 <body>
@@ -124,27 +151,43 @@
     <input id="user" type="text" placeholder="Usuario de Sleeper (ej. pipiripi)" autocapitalize="none" autocomplete="off">
     <button id="go">Ver</button>
   </div>
-  <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
-  <div class="psearch">
-    <input id="psearch" type="text" placeholder="🔎 Buscar jugador (ej. Ja'Marr Chase)" autocapitalize="none" autocomplete="off">
-    <div id="sugg" class="sugg"></div>
-  </div>
-  <div id="presult"></div>
   <div class="err" id="err"></div>
-  <div class="strip" id="strip" style="display:none">
-    <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
-    <div class="stat"><b id="sWin" style="color:var(--grn)">–</b><span>Ganando</span></div>
-    <div class="stat"><b id="sLose" style="color:var(--red)">–</b><span>Perdiendo</span></div>
-    <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
+  <div class="tabs">
+    <button id="tabMatchups" class="tab on">Matchups</button>
+    <button id="tabJugadores" class="tab">Jugadores</button>
   </div>
-  <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
+  <div id="viewMatchups">
+    <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
+    <div class="strip" id="strip" style="display:none">
+      <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
+      <div class="stat"><b id="sWin" style="color:var(--grn)">–</b><span>Ganando</span></div>
+      <div class="stat"><b id="sLose" style="color:var(--red)">–</b><span>Perdiendo</span></div>
+      <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
+    </div>
+    <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
+  </div>
+  <div id="viewJugadores" style="display:none">
+    <div class="psearch">
+      <input id="psearch" type="text" placeholder="🔎 Buscar jugador (ej. Ja'Marr Chase)" autocapitalize="none" autocomplete="off">
+      <div id="sugg" class="sugg"></div>
+    </div>
+    <div id="presult"></div>
+    <div class="psum2" id="playersSummary">Cargando jugadores…</div>
+    <div class="chips" id="playerChips">
+      <button class="chip on" data-f="all">Todos</button>
+      <button class="chip" data-f="fav">Solo a favor</button>
+      <button class="chip" data-f="against">Solo en contra</button>
+      <button class="chip" data-f="crossed">Cruzados</button>
+    </div>
+    <div id="playersList"><div class="load">Cargando jugadores…</div></div>
+  </div>
   <div id="modal" class="modal">
     <div class="mbox">
       <div class="mhead"><span id="mtitle"></span><button id="mclose">✕</button></div>
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Orden: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos (sin jugadores en juego o matemáticamente imposibles de remontar). La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.</p>
+  <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos (sin jugadores en juego o matemáticamente imposibles de remontar). La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: solo titulares de esta semana, sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esta semana (en Guillotine, titular de cualquier otro equipo). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
 </div>
 
 <script>
@@ -174,6 +217,20 @@ function searchPlayers(q){
 function playerStatus(pid){
   const out=[];
   for(const L of LEAGUES_DATA){
+    const tnameG=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid};};
+    if(L.lg.settings.type===3){
+      // Guillotine: un jugador puede ser titular de varios equipos; se mira directo en los titulares de la semana.
+      const mine=L.matchups.find(m=>m.roster_id===L.myRosterId);
+      const others=L.matchups.filter(m=>m.roster_id!==L.myRosterId&&(m.starters||[]).includes(pid));
+      if(mine&&(mine.starters||[]).includes(pid)) out.push({lg:L.lg.name,kind:"fav",txt:"A tu favor · Titular"});
+      else if(others.length) out.push({lg:L.lg.name,kind:"against",txt:"En contra · Titular de "+others.map(m=>tnameG(m.roster_id).name).join(", ")});
+      else{
+        const ownerG=L.rosters.find(r=>(r.players||[]).includes(pid));
+        if(!ownerG) out.push({lg:L.lg.name,kind:"free",txt:"Agente libre"});
+        else out.push({lg:L.lg.name,kind:ownerG.roster_id===L.myRosterId?"fav":"other",txt:(ownerG.roster_id===L.myRosterId?"A tu favor · Banca":"Banca de "+tnameG(ownerG.roster_id).name)});
+      }
+      continue;
+    }
     const owner=L.rosters.find(r=>(r.players||[]).includes(pid));
     const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid};};
     if(!owner){ out.push({lg:L.lg.name,kind:"free",txt:"Agente libre"}); continue; }
@@ -181,7 +238,7 @@ function playerStatus(pid){
     const starter=m&&(m.starters||[]).includes(pid);
     const role=starter?"Titular":"Banca";
     if(owner.roster_id===L.myRosterId) out.push({lg:L.lg.name,kind:"fav",txt:"A tu favor · "+role});
-    else if(owner.roster_id===L.oppRosterId) out.push({lg:L.lg.name,kind:"against",txt:"En contra · "+role+" de "+tname2(owner.roster_id).name});
+    else if(owner.roster_id===L.oppRosterId||(L.lg.settings.type===3&&starter)) out.push({lg:L.lg.name,kind:"against",txt:"En contra · "+role+" de "+tname2(owner.roster_id).name});
     else out.push({lg:L.lg.name,kind:"other",txt:role+" de "+tname2(owner.roster_id).name});
   }
   return out;
@@ -201,7 +258,8 @@ function showStandings(leagueId){
       return `<tr class="${r.roster_id===L.myRosterId?"me":""}${cut&&i===cut-1?" cut":""}"><td>${i+1}</td><td><span class="tname">${t.name}</span> <span class="towner">@${t.owner}</span></td><td>${r.settings.wins}-${r.settings.losses}${r.settings.ties?"-"+r.settings.ties:""}</td><td>${f1(pf(r))}</td><td>${f1(pa(r))}</td><td>${wkPts[r.roster_id]!=null?f1(wkPts[r.roster_id]):"—"}</td></tr>`;
     }).join("")+"</table>"+
     (cut?`<div class="cutnote">— Línea de playoffs: clasifican ${cut} equipos (desde la semana ${L.lg.settings.playoff_week_start||15}).</div>`:"");
-  $("modal").classList.add("open");
+  document.querySelector(".mbox").classList.remove("small");
+  openModal();
 }
 function showPlayer(pid){
   const p=PLAYERS[pid]; if(!p) return;
@@ -223,6 +281,97 @@ function showPlayer(pid){
   </div>`;
   $("sugg").style.display="none";
   $("presult").scrollIntoView({behavior:"smooth",block:"start"});
+}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let PLAYER_FILTER="all", PLAYERS_VIEW=[];
+function computePlayersView(){
+  const map={}, seen=new Set();
+  const add=(pid,side,league,detail,leagueId)=>{
+    if(!pid||pid==="0") return;
+    const key=pid+"|"+side+"|"+(leagueId||league);
+    if(seen.has(key)) return; // cada liga cuenta una sola vez por lado
+    seen.add(key);
+    const p=PLAYERS?PLAYERS[pid]:null;
+    if(!p||!p.full_name) return;
+    if(!map[pid]) map[pid]={pid,name:p.full_name,pos:p.position||"",team:p.team||"",inj:p.injury_status||"",fav:[],against:[]};
+    map[pid][side].push({league,detail});
+  };
+  for(const L of LEAGUES_DATA){
+    if(L.lg.settings.best_ball===1) continue; // Best Ball no cuenta
+    const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r&&L.uname[r.owner_id]?L.uname[r.owner_id].name:"Equipo "+rid;};
+    const myM=L.matchups.find(m=>m.roster_id===L.myRosterId);
+    if(!myM) continue;
+    const isGuil=L.lg.settings.type===3;
+    const oppM=L.oppRosterId!=null?L.matchups.find(m=>m.roster_id===L.oppRosterId):null;
+    (myM.starters||[]).forEach(pid=>add(pid,"fav",L.lg.name,isGuil?"Tu titular · Guillotine":(oppM?"Tu titular · vs "+tname2(L.oppRosterId):"Tu titular"),L.lg.league_id));
+    if(oppM){
+      (oppM.starters||[]).forEach(pid=>add(pid,"against",L.lg.name,"Titular de "+tname2(L.oppRosterId),L.lg.league_id));
+    }else if(isGuil){
+      // En Guillotine un jugador puede ser titular de varios equipos: la liga cuenta una sola vez por lado.
+      const byPid={};
+      for(const m of L.matchups){
+        if(m.roster_id===L.myRosterId) continue;
+        (m.starters||[]).forEach(pid=>{ if(pid&&pid!=="0"){ (byPid[pid]=byPid[pid]||[]).push(tname2(m.roster_id)); } });
+      }
+      for(const pid in byPid) add(pid,"against",L.lg.name,"Titular de "+byPid[pid].join(", ")+" · Guillotine",L.lg.league_id);
+    }
+  }
+  const rows=Object.values(map).map(r=>({...r,total:r.fav.length+r.against.length}));
+  rows.sort((a,b)=>(b.total-a.total)||(b.fav.length-a.fav.length)||(b.against.length-a.against.length)||a.name.localeCompare(b.name));
+  return rows;
+}
+function renderPlayers(){
+  PLAYERS_VIEW=computePlayersView();
+  const leaguesCount=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1).length;
+  const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
+  $("playersSummary").innerHTML=PLAYERS_VIEW.length
+    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> titulares esta semana en <b style="color:var(--txt)">${leaguesCount} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
+    : "Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».";
+  let rows=PLAYERS_VIEW;
+  if(PLAYER_FILTER==="fav") rows=rows.filter(r=>r.fav.length&&!r.against.length);
+  else if(PLAYER_FILTER==="against") rows=rows.filter(r=>r.against.length&&!r.fav.length);
+  else if(PLAYER_FILTER==="crossed") rows=rows.filter(r=>r.fav.length&&r.against.length);
+  if(!rows.length){ $("playersList").innerHTML='<div class="load">Ningún jugador en este filtro.</div>'; return; }
+  const num=(r,side)=>{
+    const n=r[side].length;
+    return `<button class="numbtn ${side==="fav"?"fav":"against"}${n?"":" zero"}" data-pid="${r.pid}" data-side="${side}" ${n?"":'disabled'} aria-label="${esc(r.name)} ${side==="fav"?"a favor":"en contra"}: ${n} ligas">${n}</button>`;
+  };
+  $("playersList").innerHTML=`<table class="players"><tr><th>Jugador</th><th>A favor</th><th>En contra</th><th>Total</th></tr>`+
+    rows.map(r=>`<tr>
+      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span></td>
+      <td>${num(r,"fav")}</td>
+      <td>${num(r,"against")}</td>
+      <td><span class="tot">${r.total}</span></td>
+    </tr>`).join("")+"</table>";
+  document.querySelectorAll(".numbtn[data-pid]").forEach(el=>{ el.onclick=()=>showPlayerLeagues(el.dataset.pid,el.dataset.side); });
+  document.querySelectorAll(".pname .pn[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
+}
+function showPlayerLeagues(pid,side){
+  const r=PLAYERS_VIEW.find(x=>x.pid===pid); if(!r) return;
+  const items=r[side];
+  $("mtitle").textContent=r.name+(side==="fav"?" · A tu favor":" · En contra");
+  $("mbody").innerHTML=`<div class="psum2" style="margin-bottom:6px">${items.length} ${items.length===1?"liga":"ligas"} · ${esc(r.pos)} · ${esc(r.team)}</div>`+
+    items.map(x=>`<div class="lgitem"><div class="ln">${esc(x.league)}</div><div class="ld">${esc(x.detail)}</div></div>`).join("");
+  document.querySelector(".mbox").classList.add("small");
+  openModal();
+}
+let ACTIVE_TAB="matchups";
+function setTab(tab,push=true){
+  ACTIVE_TAB=tab;
+  $("tabMatchups").classList.toggle("on",tab==="matchups");
+  $("tabJugadores").classList.toggle("on",tab==="jugadores");
+  $("viewMatchups").style.display=tab==="matchups"?"block":"none";
+  $("viewJugadores").style.display=tab==="jugadores"?"block":"none";
+  if(tab==="jugadores") renderPlayers();
+  if(push) history.pushState({tab},"","#"+tab);
+}
+function openModal(){
+  if(!$("modal").classList.contains("open")) history.pushState({tab:ACTIVE_TAB,modal:true},"","#"+ACTIVE_TAB);
+  $("modal").classList.add("open");
+}
+function closeModal(){
+  $("modal").classList.remove("open");
+  document.querySelector(".mbox").classList.remove("small");
 }
 let NOSPOILER=localStorage.getItem("noSpoiler")==="1";
 function renderCards(){
@@ -382,12 +531,12 @@ async function loadUser(username){
     const pts=cards.reduce((s,c)=>s+(c.myM.points||0),0);
     $("strip").style.display="grid";
     $("sLigas").textContent=cards.length; $("sWin").textContent=wins; $("sLose").textContent=losses; $("sPts").textContent=f1(pts);
-    renderCards();
+    renderCards(); renderPlayers();
     $("upd").textContent="En vivo · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
     $("err").style.display="block";
     $("err").textContent=e.message==="nouser"?"No encontré ese usuario en Sleeper. Revisa el nombre (sin @).":"Hubo un problema cargando los datos. Intenta de nuevo.";
-    $("list").innerHTML="";
+    $("list").innerHTML=""; LEAGUES_DATA=[]; renderPlayers();
   }
 }
 
@@ -470,14 +619,28 @@ $("psearch").addEventListener("input",e=>{
   box.querySelectorAll("div[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
 });
 document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
-$("mclose").onclick=()=>$("modal").classList.remove("open");
-$("modal").addEventListener("click",e=>{ if(e.target===$("modal")) $("modal").classList.remove("open"); });
+$("mclose").onclick=closeModal;
+$("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal(); });
+$("tabMatchups").onclick=()=>setTab("matchups");
+$("tabJugadores").onclick=()=>setTab("jugadores");
+document.querySelectorAll("#playerChips .chip").forEach(el=>{ el.onclick=()=>{
+  PLAYER_FILTER=el.dataset.f;
+  document.querySelectorAll("#playerChips .chip").forEach(c=>c.classList.toggle("on",c===el));
+  renderPlayers();
+};});
+window.addEventListener("popstate",e=>{
+  if($("modal").classList.contains("open")){ closeModal(); return; }
+  const tab=(e.state&&e.state.tab)||(location.hash==="#jugadores"?"jugadores":"matchups");
+  setTab(tab,false);
+});
 $("spoilerBtn").onclick=()=>{
   NOSPOILER=!NOSPOILER;
   localStorage.setItem("noSpoiler",NOSPOILER?"1":"0");
   applySpoiler(); renderCards();
 };
 applySpoiler();
+setTab(location.hash==="#jugadores"?"jugadores":"matchups",false);
+history.replaceState({tab:ACTIVE_TAB},"","#"+ACTIVE_TAB);
 const q=new URLSearchParams(location.search).get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
 $("user").value=q; start();
 </script>
