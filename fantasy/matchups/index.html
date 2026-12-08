@@ -96,6 +96,24 @@
   .st-free{color:var(--yel);font-weight:700;white-space:nowrap}
   .psum{display:flex;gap:8px;margin:10px 0}
   .psum .stat{flex:1}
+  .lg .nm{cursor:pointer;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
+  .modal{position:fixed;inset:0;background:rgba(3,7,17,.78);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:22px 10px;overflow-y:auto}
+  .modal.open{display:flex}
+  .mbox{background:var(--card);border:1px solid var(--line);border-radius:16px;width:100%;max-width:640px;padding:16px}
+  .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .mhead span{font-weight:800;font-size:17px}
+  .mhead button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:9px;width:34px;height:34px;font-size:15px;cursor:pointer}
+  table.stand{width:100%;border-collapse:collapse;font-size:13px}
+  table.stand th{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.5px;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+  table.stand th:nth-child(2){text-align:left}
+  table.stand td{padding:8px 6px;border-bottom:1px solid #1c2947;text-align:right;white-space:nowrap}
+  table.stand td:nth-child(2){text-align:left;white-space:normal}
+  table.stand tr.me td{background:rgba(56,189,248,.1);font-weight:700}
+  table.stand tr.cut td{border-bottom:2px solid var(--yel)}
+  .tname{font-weight:600}
+  .towner{color:var(--mut);font-size:11px}
+  .cutnote{color:var(--yel);font-size:11px;margin-top:8px}
+  body.nospoiler table.stand th:nth-child(4),body.nospoiler table.stand th:nth-child(5),body.nospoiler table.stand th:nth-child(6),body.nospoiler table.stand td:nth-child(4),body.nospoiler table.stand td:nth-child(5),body.nospoiler table.stand td:nth-child(6){display:none}
 </style>
 </head>
 <body>
@@ -120,6 +138,12 @@
     <div class="stat"><b id="sPts">–</b><span>Puntos</span></div>
   </div>
   <div id="list"><div class="load">Escribe un usuario de Sleeper y toca «Ver».</div></div>
+  <div id="modal" class="modal">
+    <div class="mbox">
+      <div class="mhead"><span id="mtitle"></span><button id="mclose">✕</button></div>
+      <div id="mbody"></div>
+    </div>
+  </div>
   <p class="note">Datos en vivo desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Orden: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos (sin jugadores en juego o matemáticamente imposibles de remontar). La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.</p>
 </div>
 
@@ -162,6 +186,23 @@ function playerStatus(pid){
   }
   return out;
 }
+function showStandings(leagueId){
+  const L=LEAGUES_DATA.find(x=>x.lg.league_id===leagueId); if(!L) return;
+  const pf=r=>r.settings.fpts+(r.settings.fpts_decimal||0)/100;
+  const pa=r=>(r.settings.fpts_against||0)+((r.settings.fpts_against_decimal||0)/100);
+  const rows=[...L.rosters].sort((a,b)=>(b.settings.wins-a.settings.wins)||(pf(b)-pf(a)));
+  const cut=L.lg.settings.playoff_teams||0;
+  const wkPts={}; L.matchups.forEach(m=>{wkPts[m.roster_id]=m.points;});
+  const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid,owner:""};};
+  $("mtitle").textContent=L.lg.name+" · Posiciones";
+  $("mbody").innerHTML=`<table class="stand"><tr><th>#</th><th>Equipo</th><th>Récord</th><th>PF</th><th>PA</th><th>Sem. ${WEEK}</th></tr>`+
+    rows.map((r,i)=>{
+      const t=tname2(r.roster_id);
+      return `<tr class="${r.roster_id===L.myRosterId?"me":""}${cut&&i===cut-1?" cut":""}"><td>${i+1}</td><td><span class="tname">${t.name}</span> <span class="towner">@${t.owner}</span></td><td>${r.settings.wins}-${r.settings.losses}${r.settings.ties?"-"+r.settings.ties:""}</td><td>${f1(pf(r))}</td><td>${f1(pa(r))}</td><td>${wkPts[r.roster_id]!=null?f1(wkPts[r.roster_id]):"—"}</td></tr>`;
+    }).join("")+"</table>"+
+    (cut?`<div class="cutnote">— Línea de playoffs: clasifican ${cut} equipos (desde la semana ${L.lg.settings.playoff_week_start||15}).</div>`:"");
+  $("modal").classList.add("open");
+}
 function showPlayer(pid){
   const p=PLAYERS[pid]; if(!p) return;
   const st=playerStatus(pid);
@@ -194,6 +235,7 @@ function renderCards(){
   });
   $("list").innerHTML=cards.map((c,i)=>cardHtml(c,i,WEEK)).join("")||'<div class="load">Sin partidos esta semana.</div>';
   cards.forEach((c,i)=>{ const btn=$("btn"+i); if(btn) btn.onclick=()=>toggleDetail(c,i); });
+  document.querySelectorAll(".nm[data-lg]").forEach(el=>{ el.onclick=()=>showStandings(el.dataset.lg); });
   if(NOSPOILER) cards.forEach((c,i)=>toggleDetail(c,i));
 }
 function applySpoiler(){
@@ -369,7 +411,7 @@ function cardHtml(c,i,week){
   const myPts=f1(c.myM.points), opPts=c.opp.points==null?"—":f1(c.opp.points);
   const diffTxt=c.opp.points==null?c.extra:(c.diff>0?`+${f1(c.diff)} a tu favor`:(c.diff<0?`${f1(c.diff)} en contra`:"Empate"));
   return `<div class="card ${c.enPelea?"pelea":"definido"}">
-    <div class="lg"><span class="nm">${c.lg.name}</span><span><span class="tag ${c.enPelea?"peleaT":"defT"}">${c.enPelea?"En pelea":"Definido"}</span> <span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
+    <div class="lg"><span class="nm" data-lg="${c.lg.league_id}" title="Ver tabla de posiciones">${c.lg.name}</span><span><span class="tag ${c.enPelea?"peleaT":"defT"}">${c.enPelea?"En pelea":"Definido"}</span> <span class="tag">${c.isBB?"Best Ball":(TYPE[c.lg.settings.type]||"")}</span> <span class="tag ${c.status}">${stTxt}</span></span></div>
     <div class="vs">
       <div class="tm"><div class="n">${c.myName.name}</div><div class="r">#${c.pos} · ${c.myRec} · @${currentUser.display_name}</div></div>
       <div class="sc"><span class="v ${c.status==="w"?"win":"lose"}">${myPts}</span><small>vs</small><span class="v ${c.status==="l"?"win":"lose"}">${opPts}</span>${c.myProj!=null?`<span class="proj"><span class="projlab">PROY.</span> <span class="v">${f1(c.myProj)}</span>${c.opProj!=null?` – <span class="v">${f1(c.opProj)}</span>`:""}</span>`:""}</div>
@@ -428,6 +470,8 @@ $("psearch").addEventListener("input",e=>{
   box.querySelectorAll("div[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
 });
 document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
+$("mclose").onclick=()=>$("modal").classList.remove("open");
+$("modal").addEventListener("click",e=>{ if(e.target===$("modal")) $("modal").classList.remove("open"); });
 $("spoilerBtn").onclick=()=>{
   NOSPOILER=!NOSPOILER;
   localStorage.setItem("noSpoiler",NOSPOILER?"1":"0");
