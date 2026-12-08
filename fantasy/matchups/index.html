@@ -78,6 +78,24 @@
   .tag.peleaT{background:rgba(34,197,94,.18);color:#4ade80}
   .tag.defT{background:rgba(162,28,175,.2);color:#e879f9}
   body.nospoiler .tag.peleaT,body.nospoiler .tag.defT{display:none}
+  .psearch{position:relative;margin-bottom:14px}
+  .psearch input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:16px;outline:none}
+  .psearch input:focus{border-color:var(--acc)}
+  .sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none;z-index:20;max-height:320px;overflow-y:auto}
+  .sugg div{padding:11px 14px;font-size:14px;cursor:pointer;border-bottom:1px solid #1c2947}
+  .sugg div:last-child{border-bottom:none}
+  .sugg div:active{background:#223356}
+  .sugg .pos{color:var(--acc);font-weight:700;font-size:11px;margin-right:6px}
+  .sugg .tm2{color:var(--mut);font-size:12px}
+  .prow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #1c2947;font-size:14px}
+  .prow:last-child{border-bottom:none}
+  .prow .lg2{font-weight:600}
+  .st-fav{color:var(--grn);font-weight:700;white-space:nowrap}
+  .st-against{color:var(--red);font-weight:700;white-space:nowrap}
+  .st-other{color:var(--mut);white-space:nowrap}
+  .st-free{color:var(--yel);font-weight:700;white-space:nowrap}
+  .psum{display:flex;gap:8px;margin:10px 0}
+  .psum .stat{flex:1}
 </style>
 </head>
 <body>
@@ -89,6 +107,11 @@
     <button id="go">Ver</button>
   </div>
   <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
+  <div class="psearch">
+    <input id="psearch" type="text" placeholder="🔎 Buscar jugador (ej. Ja'Marr Chase)" autocapitalize="none" autocomplete="off">
+    <div id="sugg" class="sugg"></div>
+  </div>
+  <div id="presult"></div>
   <div class="err" id="err"></div>
   <div class="strip" id="strip" style="display:none">
     <div class="stat"><b id="sLigas">–</b><span>Ligas</span></div>
@@ -104,7 +127,62 @@
 const API="https://api.sleeper.app/v1";
 const $=id=>document.getElementById(id);
 const f1=n=>(Math.round((n||0)*10)/10).toFixed(1);
-let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null;
+let PLAYERS=null, PROJ=null, TEAMSTATE={}, currentUser=null, timer=null, CARDS=[], WEEK=null, LEAGUES_DATA=[], PLAYER_INDEX=null;
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g,"");
+function buildPlayerIndex(){
+  if(PLAYER_INDEX||!PLAYERS) return;
+  PLAYER_INDEX=[];
+  for(const pid in PLAYERS){
+    const p=PLAYERS[pid];
+    if(!p.full_name||!p.team) continue;
+    if(!["QB","RB","WR","TE","K","DEF"].includes(p.position)) continue;
+    PLAYER_INDEX.push({pid,name:p.full_name,pos:p.position,team:p.team,inj:p.injury_status||"",n:norm(p.full_name)});
+  }
+  PLAYER_INDEX.sort((a,b)=>a.name.localeCompare(b.name));
+}
+function searchPlayers(q){
+  buildPlayerIndex(); if(!PLAYER_INDEX) return [];
+  const nq=norm(q); if(nq.length<2) return [];
+  const starts=PLAYER_INDEX.filter(p=>p.n.startsWith(nq));
+  const contains=PLAYER_INDEX.filter(p=>!p.n.startsWith(nq)&&p.n.includes(nq));
+  return [...starts,...contains].slice(0,8);
+}
+function playerStatus(pid){
+  const out=[];
+  for(const L of LEAGUES_DATA){
+    const owner=L.rosters.find(r=>(r.players||[]).includes(pid));
+    const tname2=rid=>{const r=L.rosters.find(x=>x.roster_id===rid);return r?L.uname[r.owner_id]:{name:"Equipo "+rid};};
+    if(!owner){ out.push({lg:L.lg.name,kind:"free",txt:"Agente libre"}); continue; }
+    const m=L.matchups.find(x=>x.roster_id===owner.roster_id);
+    const starter=m&&(m.starters||[]).includes(pid);
+    const role=starter?"Titular":"Banca";
+    if(owner.roster_id===L.myRosterId) out.push({lg:L.lg.name,kind:"fav",txt:"A tu favor · "+role});
+    else if(owner.roster_id===L.oppRosterId) out.push({lg:L.lg.name,kind:"against",txt:"En contra · "+role+" de "+tname2(owner.roster_id).name});
+    else out.push({lg:L.lg.name,kind:"other",txt:role+" de "+tname2(owner.roster_id).name});
+  }
+  return out;
+}
+function showPlayer(pid){
+  const p=PLAYERS[pid]; if(!p) return;
+  const st=playerStatus(pid);
+  const fav=st.filter(x=>x.kind==="fav").length, against=st.filter(x=>x.kind==="against").length, free=st.filter(x=>x.kind==="free").length;
+  const pj=PROJ&&PROJ[pid]?PROJ[pid].pts_ppr:null;
+  const order={fav:0,against:1,other:2,free:3};
+  st.sort((a,b)=>order[a.kind]-order[b.kind]);
+  const cls=k=>k==="fav"?"st-fav":(k==="against"?"st-against":(k==="free"?"st-free":"st-other"));
+  $("presult").innerHTML=`<div class="card">
+    <div class="lg"><span class="nm"><span class="pos" style="color:var(--acc);font-weight:700;font-size:12px">${p.position}</span> ${p.full_name} <span style="color:var(--mut);font-size:12px">${p.team}${p.injury_status?" · "+p.injury_status:""}</span></span><span class="tag">${pj!=null?"Proy. "+f1(pj)+" pts":""}</span></div>
+    <div class="psum">
+      <div class="stat"><b style="color:var(--grn)">${fav}</b><span>A tu favor</span></div>
+      <div class="stat"><b style="color:var(--red)">${against}</b><span>En contra</span></div>
+      <div class="stat"><b style="color:var(--yel)">${free}</b><span>Libre</span></div>
+    </div>
+    ${st.map(x=>`<div class="prow"><span class="lg2">${x.lg}</span><span class="${cls(x.kind)}">${x.txt}</span></div>`).join("")}
+    <button class="btn" onclick="document.getElementById('presult').innerHTML='';document.getElementById('psearch').value=''">Cerrar</button>
+  </div>`;
+  $("sugg").style.display="none";
+  $("presult").scrollIntoView({behavior:"smooth",block:"start"});
+}
 let NOSPOILER=localStorage.getItem("noSpoiler")==="1";
 function renderCards(){
   const cards=[...CARDS];
@@ -200,7 +278,7 @@ async function loadUser(username){
     const week=state.week, season=state.season;
     const leagues=await get(`/user/${user.user_id}/leagues/nfl/${season}`);
     await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
-    const cards=[];
+    const cards=[]; LEAGUES_DATA=[];
     for(const lg of leagues){
       if(lg.settings.best_ball===1) continue; // ligas Best Ball no se trackean
       try{
@@ -254,6 +332,7 @@ async function loadUser(username){
         const enPelea=anyLeft&&!mathDone;
         cards.push({lg,mine,myM,opp,status,diff,pos,extra,isBB,isGuil,myProj,opProj,enPelea,sortKey,
           myName:tname(mine.roster_id),myRec:rec(mine.roster_id)});
+        LEAGUES_DATA.push({lg,rosters,uname,myRosterId:mine.roster_id,oppRosterId:opp.m?opp.m.roster_id:null,matchups});
       }catch(e){ /* skip league */ }
     }
     CARDS=cards; WEEK=week;
@@ -340,6 +419,15 @@ function start(){
 }
 $("go").onclick=start;
 $("user").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
+$("psearch").addEventListener("input",e=>{
+  const res=searchPlayers(e.target.value);
+  const box=$("sugg");
+  if(!res.length){ box.style.display="none"; return; }
+  box.innerHTML=res.map(p=>`<div data-pid="${p.pid}"><span class="pos">${p.pos}</span>${p.name} <span class="tm2">${p.team}${p.inj?" · "+p.inj:""}</span></div>`).join("");
+  box.style.display="block";
+  box.querySelectorAll("div[data-pid]").forEach(el=>{ el.onclick=()=>{ $("psearch").value=PLAYERS[el.dataset.pid].full_name; showPlayer(el.dataset.pid); }; });
+});
+document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
 $("spoilerBtn").onclick=()=>{
   NOSPOILER=!NOSPOILER;
   localStorage.setItem("noSpoiler",NOSPOILER?"1":"0");
