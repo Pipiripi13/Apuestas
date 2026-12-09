@@ -68,6 +68,30 @@ tr:last-child td{border-bottom:none}
 .live-note b{color:var(--grn)}
 .updBtn{display:block;width:100%;background:var(--blue);border:1px solid var(--blue);color:#fff;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:14px}
 .updBtn:disabled{opacity:.55;cursor:wait}
+.toxic{background:linear-gradient(160deg,#0a1f0a,#122b12 60%,#0a1f0a);border:1px solid #2f6b2f;border-radius:16px;padding:16px 14px;margin-bottom:14px;box-shadow:0 0 18px rgba(74,222,128,.12) inset}
+.toxic h2{margin-top:0;color:#a3e635}
+.toxsub{color:#b7d9a8;font-size:12.5px;margin-bottom:12px;line-height:1.5}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:640px){.tgrid{grid-template-columns:1fr 1fr 1fr}}
+.tcard{background:#0d2410;border:1px solid #2f6b2f;border-radius:12px;padding:12px;text-align:center;cursor:pointer;color:#e8f7e0}
+.tcard.sel{border-color:#a3e635;box-shadow:0 0 12px rgba(163,230,53,.45)}
+.tcard .n{font-size:16px;font-weight:800}
+.tcard .s{font-size:11px;color:#9fc98f;margin-top:3px}
+.tcard .skull{font-size:20px}
+.tbtn{display:block;width:100%;background:#65a30d;border:1px solid #a3e635;color:#0a1f0a;border-radius:12px;padding:12px;font-size:15px;font-weight:900;cursor:pointer;margin-top:12px}
+.tbtn:disabled{opacity:.5;cursor:wait}
+.trow{margin-bottom:9px}
+.trow .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;color:#e8f7e0}
+.trow .top b{color:#a3e635}
+.tbar{height:16px;background:#0d2410;border:1px solid #2f6b2f;border-radius:8px;overflow:hidden}
+.tbar i{display:block;height:100%;background:repeating-linear-gradient(45deg,#84cc16 0 10px,#65a30d 10px 20px);border-radius:8px;transition:width .6s}
+.tmine{font-size:10px;background:#a3e635;color:#0a1f0a;border-radius:5px;padding:1px 5px;font-weight:800;margin-left:5px}
+.thist{margin-top:14px;border-top:1px dashed #2f6b2f;padding-top:10px}
+.thist h3{color:#a3e635;font-size:14px;margin-bottom:8px}
+.tpast{font-size:12.5px;color:#cdeabd;padding:6px 0;border-bottom:1px solid #1d3d1d;cursor:pointer}
+.tpast .win{color:#a3e635;font-weight:800}
+.spin{display:inline-block;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
 <div class="hero">
   <h1>🔵 LALALAND</h1>
@@ -86,6 +110,12 @@ tr:last-child td{border-bottom:none}
 <h2>📅 Resumen por día</h2>
 <table id="daily"><thead><tr><th>Fecha</th><th>PJ</th><th>V</th><th>D</th><th>E</th><th>Goles</th><th>Acumulado</th></tr></thead><tbody id="dbody"></tbody></table>
 <div class="note">Acumulado de la temporada actual al cierre de cada día jugado (victorias-derrotas-empates). Los puntos de liga de EA son el total de la temporada y no se reparten por día.</div>
+<div class="toxic" id="toxicBox">
+<h2><span class="spin">☣️</span> El más tóxico de la jornada</h2>
+<div class="toxsub" id="toxSub">Cargando la encuesta…</div>
+<div id="toxBody"></div>
+<div class="thist" id="toxHist"></div>
+</div>
 <h2>🏆 Destacados</h2>
 <div class="cards" id="awards"></div>
 <h2>👥 Plantel <span style="color:var(--mut);font-size:12px;font-weight:400">(toca una columna para ordenar)</span></h2>
@@ -95,7 +125,7 @@ tr:last-child td{border-bottom:none}
 <div class="foot">Datos de la API pública de EA Pro Clubs · FC 27<br><span id="upd"></span></div>
 <script>
 const BAKED = {"club": {"bestDivision": 1, "cleanSheets": 57, "clubId": "107222", "currentDivision": 2, "gamesPlayed": 444, "gamesPlayedPlayoff": 50, "goals": 1065, "goalsAgainst": 766, "losses": 137, "name": "Lalaland", "points": 166, "promotions": 16, "relegations": 3, "stadName": "Estadio de Vall", "ties": 57, "wins": 250, "skillRating": 2076, "wstreak": 0, "leagueAppearances": 394, "bestDivisionCode": 1, "bestDivisionLabel": "Ultimate", "divisionCodeAllTime": 2, "unbeatenstreak": 0, "reputationtier": 2, "bestFinishGroup": 5}, "members": [{"name": "trompas666", "proName": "Pelé", "pos": "forward", "gamesPlayed": 352, "goals": 223, "assists": 189, "ratingAve": 7.4, "manOfTheMatch": 25, "proOverall": 85, "winRate": 58, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "redCards": 3, "prevGoals": [3, 3, 4, 3, 4, 1, 3, 3, 2, 3, 2], "passesMade": 5062, "passSuccessRate": 76, "tacklesMade": 328, "tackleSuccessRate": 45, "shotSuccessRate": 45}, {"name": "lcreverendo", "proName": "reverendo", "pos": "defender", "gamesPlayed": 168, "goals": 2, "assists": 4, "ratingAve": 7.0, "manOfTheMatch": 6, "proOverall": 88, "winRate": 55, "cleanSheetsDef": 19, "cleanSheetsGK": 0, "redCards": 1, "prevGoals": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], "passesMade": 1540, "passSuccessRate": 82, "tacklesMade": 176, "tackleSuccessRate": 31, "shotSuccessRate": 10}, {"name": "CH3LlTO", "proName": "Chelito", "pos": "defender", "gamesPlayed": 198, "goals": 2, "assists": 2, "ratingAve": 7.0, "manOfTheMatch": 7, "proOverall": 84, "winRate": 58, "cleanSheetsDef": 34, "cleanSheetsGK": 0, "redCards": 1, "prevGoals": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], "passesMade": 2535, "passSuccessRate": 83, "tacklesMade": 203, "tackleSuccessRate": 35, "shotSuccessRate": 8}, {"name": "damiaan666", "proName": "Damian", "pos": "midfielder", "gamesPlayed": 27, "goals": 0, "assists": 1, "ratingAve": 6.9, "manOfTheMatch": 0, "proOverall": 76, "winRate": 62, "cleanSheetsDef": 0, "cleanSheetsGK": 0, "redCards": 0, "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "passesMade": 240, "passSuccessRate": 84, "tacklesMade": 22, "tackleSuccessRate": 56, "shotSuccessRate": 0}, {"name": "XdaamiaanX", "proName": "damian", "pos": "forward", "gamesPlayed": 224, "goals": 19, "assists": 24, "ratingAve": 6.9, "manOfTheMatch": 2, "proOverall": 80, "winRate": 54, "cleanSheetsDef": 10, "cleanSheetsGK": 1, "redCards": 1, "prevGoals": [1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0], "passesMade": 2470, "passSuccessRate": 81, "tacklesMade": 188, "tackleSuccessRate": 44, "shotSuccessRate": 27}, {"name": "Eduardojan91", "proName": "Moinho", "pos": "midfielder", "gamesPlayed": 215, "goals": 22, "assists": 33, "ratingAve": 7.3, "manOfTheMatch": 17, "proOverall": 86, "winRate": 58, "cleanSheetsDef": 2, "cleanSheetsGK": 0, "redCards": 0, "prevGoals": [0, 0, 0, 0, 2, 0, 0, 0, 2, 1, 0], "passesMade": 3242, "passSuccessRate": 80, "tacklesMade": 313, "tackleSuccessRate": 24, "shotSuccessRate": 30}, {"name": "jcmj21", "proName": "PUKA", "pos": "forward", "gamesPlayed": 426, "goals": 447, "assists": 185, "ratingAve": 7.6, "manOfTheMatch": 104, "proOverall": 88, "winRate": 57, "cleanSheetsDef": 0, "cleanSheetsGK": 0, "redCards": 0, "prevGoals": [3, 3, 9, 7, 10, 7, 7, 2, 9, 6, 7], "passesMade": 4996, "passSuccessRate": 82, "tacklesMade": 295, "tackleSuccessRate": 34, "shotSuccessRate": 40}, {"name": "jamoles90", "proName": "Tarrineitor", "pos": "forward", "gamesPlayed": 172, "goals": 101, "assists": 52, "ratingAve": 7.5, "manOfTheMatch": 15, "proOverall": 81, "winRate": 60, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "redCards": 1, "prevGoals": [6, 6, 3, 6, 2, 4, 1, 0, 2, 5, 1], "passesMade": 3251, "passSuccessRate": 80, "tacklesMade": 203, "tackleSuccessRate": 24, "shotSuccessRate": 37}, {"name": "Guabafed1", "proName": "G. DaCat", "pos": "midfielder", "gamesPlayed": 170, "goals": 8, "assists": 11, "ratingAve": 6.9, "manOfTheMatch": 5, "proOverall": 82, "winRate": 54, "cleanSheetsDef": 8, "cleanSheetsGK": 4, "redCards": 0, "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], "passesMade": 1703, "passSuccessRate": 80, "tacklesMade": 195, "tackleSuccessRate": 22, "shotSuccessRate": 25}, {"name": "raftok90", "proName": "Clancker", "pos": "midfielder", "gamesPlayed": 57, "goals": 0, "assists": 1, "ratingAve": 7.2, "manOfTheMatch": 3, "proOverall": 82, "winRate": 54, "cleanSheetsDef": 3, "cleanSheetsGK": 0, "redCards": 1, "prevGoals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "passesMade": 729, "passSuccessRate": 84, "tacklesMade": 84, "tackleSuccessRate": 23, "shotSuccessRate": 0}, {"name": "fmenendezy", "proName": "L. Vozinha", "pos": "forward", "gamesPlayed": 282, "goals": 100, "assists": 175, "ratingAve": 7.6, "manOfTheMatch": 45, "proOverall": 80, "winRate": 60, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "redCards": 20, "prevGoals": [2, 2, 0, 1, 4, 2, 2, 3, 2, 0, 2], "passesMade": 5014, "passSuccessRate": 78, "tacklesMade": 410, "tackleSuccessRate": 20, "shotSuccessRate": 34}, {"name": "Totinhos27", "proName": "Totinho", "pos": "forward", "gamesPlayed": 267, "goals": 48, "assists": 44, "ratingAve": 7.2, "manOfTheMatch": 18, "proOverall": 81, "winRate": 57, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "redCards": 1, "prevGoals": [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0], "passesMade": 4280, "passSuccessRate": 85, "tacklesMade": 240, "tackleSuccessRate": 33, "shotSuccessRate": 44}, {"name": "pipiripi13", "proName": "Pirindinho", "pos": "midfielder", "gamesPlayed": 259, "goals": 54, "assists": 185, "ratingAve": 7.5, "manOfTheMatch": 28, "proOverall": 84, "winRate": 60, "cleanSheetsDef": 1, "cleanSheetsGK": 0, "redCards": 2, "prevGoals": [1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 3], "passesMade": 5209, "passSuccessRate": 81, "tacklesMade": 292, "tackleSuccessRate": 30, "shotSuccessRate": 33}], "season": {"name": "Temporada 3", "start": "2026-12-03", "endEst": "2027-01-15", "playoffsStartEst": "2027-01-08", "divisionCode": 3, "wins": 21, "losses": 16, "ties": 3, "gamesPlayed": 40, "gamesPlayedPlayoff": 0, "goals": 107, "goalsAgainst": 82, "cleanSheets": 8, "points": 39, "promotions": 3, "relegations": 0, "bestDivisionCode": 3, "baseline": {"label": "3–4 dic", "pj": 22, "w": 11, "l": 10, "t": 1, "gf": 66, "ga": 51}}, "playoffAchievements": [{"seasonId": "1", "seasonName": "CLUBS_LEAGUE_CLOSED_SEASON_01", "bestDivisionCode": 1, "bestFinishGroup": 5}], "matches": [{"ts": 1796788839, "date": "8 dic 2026 · 23:00", "opponent": "Los Brusquitos", "goalsFor": 2, "goalsAgainst": 6, "players": [{"proName": "Moinho", "goals": 0, "assists": 0, "rating": "7.7"}, {"proName": "PUKA", "goals": 1, "assists": 1, "rating": "7.6"}, {"proName": "Pelé", "goals": 1, "assists": 0, "rating": "7.2"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.7"}, {"proName": "G. DaCat", "goals": 0, "assists": 0, "rating": "6.6"}]}, {"ts": 1796787686, "date": "8 dic 2026 · 22:41", "opponent": "Black Mambba", "goalsFor": 3, "goalsAgainst": 0, "players": [{"proName": "PUKA", "goals": 3, "assists": 0, "rating": "9.4 ★"}, {"proName": "Moinho", "goals": 0, "assists": 0, "rating": "8.6"}, {"proName": "Pelé", "goals": 0, "assists": 1, "rating": "8.1"}, {"proName": "G. DaCat", "goals": 0, "assists": 2, "rating": "7.6"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.1"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "3.0"}]}, {"ts": 1796786475, "date": "8 dic 2026 · 22:21", "opponent": "boyobu767", "goalsFor": 1, "goalsAgainst": 3, "players": [{"proName": "Moinho", "goals": 0, "assists": 0, "rating": "7.3"}, {"proName": "PUKA", "goals": 1, "assists": 0, "rating": "7.0"}, {"proName": "G. DaCat", "goals": 0, "assists": 0, "rating": "6.5"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.2"}, {"proName": "Pelé", "goals": 0, "assists": 0, "rating": "6.1"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "6.1"}, {"proName": "reverendo", "goals": 0, "assists": 0, "rating": "5.9"}]}, {"ts": 1796785371, "date": "8 dic 2026 · 22:02", "opponent": "Sweetmilk", "goalsFor": 8, "goalsAgainst": 3, "players": [{"proName": "PUKA", "goals": 5, "assists": 1, "rating": "10.0 ★"}, {"proName": "Pelé", "goals": 2, "assists": 3, "rating": "9.2"}, {"proName": "Moinho", "goals": 1, "assists": 1, "rating": "8.7"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "7.6"}, {"proName": "G. DaCat", "goals": 0, "assists": 2, "rating": "7.6"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.7"}, {"proName": "reverendo", "goals": 0, "assists": 0, "rating": "6.5"}]}, {"ts": 1796783824, "date": "8 dic 2026 · 21:37", "opponent": "Los Pizones", "goalsFor": 0, "goalsAgainst": 0, "players": [{"proName": "Moinho", "goals": 0, "assists": 0, "rating": "8.5 ★"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "7.0"}, {"proName": "PUKA", "goals": 0, "assists": 0, "rating": "6.2"}, {"proName": "Pelé", "goals": 0, "assists": 0, "rating": "6.0"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "5.8"}, {"proName": "reverendo", "goals": 0, "assists": 0, "rating": "5.7"}]}, {"ts": 1796782705, "date": "8 dic 2026 · 21:18", "opponent": "Hispanicos", "goalsFor": 0, "goalsAgainst": 2, "players": [{"proName": "Chelito", "goals": 0, "assists": 0, "rating": "7.1"}, {"proName": "reverendo", "goals": 0, "assists": 0, "rating": "6.8"}, {"proName": "G. DaCat", "goals": 0, "assists": 0, "rating": "6.7"}, {"proName": "Pelé", "goals": 0, "assists": 0, "rating": "6.4"}, {"proName": "Moinho", "goals": 0, "assists": 0, "rating": "6.4"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.2"}, {"proName": "PUKA", "goals": 0, "assists": 0, "rating": "5.9"}]}, {"ts": 1796781062, "date": "8 dic 2026 · 20:51", "opponent": "Black Mambba", "goalsFor": 3, "goalsAgainst": 0, "players": [{"proName": "Moinho", "goals": 0, "assists": 1, "rating": "8.4 ★"}, {"proName": "Pelé", "goals": 2, "assists": 0, "rating": "8.2"}, {"proName": "PUKA", "goals": 0, "assists": 2, "rating": "7.4"}, {"proName": "damian", "goals": 1, "assists": 0, "rating": "7.2"}, {"proName": "reverendo", "goals": 0, "assists": 0, "rating": "7.0"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "6.7"}, {"proName": "G. DaCat", "goals": 0, "assists": 0, "rating": "6.7"}]}, {"ts": 1796779805, "date": "8 dic 2026 · 20:30", "opponent": "Black Mambba", "goalsFor": 2, "goalsAgainst": 2, "players": [{"proName": "reverendo", "goals": 0, "assists": 0, "rating": "8.9 ★"}, {"proName": "Moinho", "goals": 1, "assists": 0, "rating": "8.4"}, {"proName": "Pelé", "goals": 1, "assists": 1, "rating": "7.5"}, {"proName": "Chelito", "goals": 0, "assists": 0, "rating": "6.9"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.6"}, {"proName": "PUKA", "goals": 0, "assists": 0, "rating": "6.4"}]}, {"ts": 1796614424, "date": "6 dic 2026 · 22:33", "opponent": "Vadar FC", "goalsFor": 4, "goalsAgainst": 3, "players": [{"proName": "PUKA", "goals": 1, "assists": 2, "rating": "8.7 ★"}, {"proName": "Pelé", "goals": 1, "assists": 2, "rating": "8.1"}, {"proName": "Tarrineitor", "goals": 1, "assists": 0, "rating": "8.1"}, {"proName": "Totinho", "goals": 1, "assists": 0, "rating": "7.4"}, {"proName": "Moinho", "goals": 0, "assists": 0, "rating": "7.0"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "6.2"}]}, {"ts": 1796613318, "date": "6 dic 2026 · 22:15", "opponent": "Hispanicos", "goalsFor": 2, "goalsAgainst": 0, "players": [{"proName": "Moinho", "goals": 0, "assists": 1, "rating": "9.2 ★"}, {"proName": "PUKA", "goals": 2, "assists": 0, "rating": "8.4"}, {"proName": "Tarrineitor", "goals": 0, "assists": 0, "rating": "7.1"}, {"proName": "Pelé", "goals": 0, "assists": 1, "rating": "6.9"}, {"proName": "Totinho", "goals": 0, "assists": 0, "rating": "6.7"}, {"proName": "damian", "goals": 0, "assists": 0, "rating": "3.0"}]}, {"ts": 1796611680, "date": "6 dic 2026 · 21:48", "opponent": "Tac Tac Tac", "goalsFor": 5, "goalsAgainst": 4, "players": []}, {"ts": 1796610000, "date": "6 dic 2026", "opponent": "Distrito 10", "goalsFor": 1, "goalsAgainst": 0, "players": []}, {"ts": 1796608500, "date": "6 dic 2026", "opponent": "MotherDuckers", "goalsFor": 0, "goalsAgainst": 1, "players": []}, {"ts": 1796607000, "date": "6 dic 2026", "opponent": "Cacaoteros CF B", "goalsFor": 2, "goalsAgainst": 1, "players": []}, {"ts": 1796605500, "date": "6 dic 2026", "opponent": "MONDALAND B", "goalsFor": 1, "goalsAgainst": 2, "players": []}, {"ts": 1796522400, "date": "5 dic 2026", "opponent": "RAS CF", "goalsFor": 2, "goalsAgainst": 3, "players": []}, {"ts": 1796520600, "date": "5 dic 2026", "opponent": "real scrapes", "goalsFor": 3, "goalsAgainst": 0, "players": []}, {"ts": 1796518800, "date": "5 dic 2026", "opponent": "TRINI ACADEMY", "goalsFor": 2, "goalsAgainst": 1, "players": []}]};
-const UPDATED = "09/12/2026 12:03";
+const UPDATED = "09/12/2026 09:40";
 const CLUB_ID = "107222";
 const $=id=>document.getElementById(id);
 const POS={forward:["DEL","pos-f"],midfielder:["MED","pos-m"],defender:["DEF","pos-d"],goalkeeper:["POR","pos-g"]};
@@ -304,6 +334,7 @@ async function refreshLive(manual){
     const hh=String(now.getHours()).padStart(2,"0"), mm=String(now.getMinutes()).padStart(2,"0");
     $("liveNote").innerHTML="<b>● Datos en vivo</b> desde la API de EA · "+hh+":"+mm;
     render();
+    initToxic();
     $("upd").textContent="Actualizado: "+now.getDate()+"/"+(now.getMonth()+1)+"/"+now.getFullYear()+" "+hh+":"+mm+" (en vivo)";
   }else if(manual&&!sessionStorage.getItem("lalalandReloaded")){
     sessionStorage.setItem("lalalandReloaded","1");
@@ -313,6 +344,129 @@ async function refreshLive(manual){
     $("liveNote").innerHTML="Mostrando los datos publicados el "+UPDATED+" (EA no responde desde esta red)";
   }
 }
+/* ===== Encuesta: el más tóxico de la jornada ===== */
+const FB_PROJECT="compras-de-casa-edcd8";
+const FB_KEY="AIzaSyC08y5sB-_7i3C9ffeS7Gp-W4DC-W_XfiI";
+const FB_BASE=`https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents`;
+function jornadaKey(ts){ const d=new Date(ts*1000); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function buildJornadas(){
+  const map={};
+  (DATA.matches||[]).filter(m=>m.ts&&(m.players||[]).length).forEach(m=>{
+    const k=jornadaKey(m.ts);
+    map[k]=map[k]||{key:k,players:{},matches:0};
+    map[k].matches++;
+    m.players.forEach(p=>{
+      const q=map[k].players[p.proName]=map[k].players[p.proName]||{name:p.proName,pj:0,g:0,a:0,r:0};
+      q.pj++; q.g+=p.goals; q.a+=p.assists; q.r+=parseFloat(p.rating)||0;
+    });
+  });
+  return Object.values(map).sort((a,b)=>a.key<b.key?1:-1);
+}
+async function sha24(s){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,24);
+}
+async function voterId(){
+  try{
+    const r=await fetch("https://api.ipify.org?format=json");
+    const j=await r.json();
+    if(j&&j.ip) return await sha24(j.ip+"|lalaland-toxic");
+  }catch(e){}
+  let id=localStorage.getItem("toxicVoterId");
+  if(!id){ id=await sha24("local-"+Date.now()+"-"+Math.random()); localStorage.setItem("toxicVoterId",id); }
+  return id;
+}
+async function fbListVotes(){
+  const r=await fetch(`${FB_BASE}/toxic_votes?pageSize=1000&key=${FB_KEY}`);
+  if(!r.ok) throw new Error("fb "+r.status);
+  const j=await r.json();
+  return (j.documents||[]).map(d=>({jornada:d.fields.jornada.stringValue,player:d.fields.player.stringValue}));
+}
+async function fbVote(jornada,player,vid){
+  const docId=jornada+"_"+vid;
+  const r=await fetch(`${FB_BASE}/toxic_votes?documentId=${docId}&key=${FB_KEY}`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({fields:{jornada:{stringValue:jornada},player:{stringValue:player},ts:{integerValue:String(Math.floor(Date.now()/1000))}}})
+  });
+  if(r.status===409) return "exists";
+  if(!r.ok) throw new Error("fb "+r.status);
+  return "ok";
+}
+let TOX={jornadas:[],current:null,selected:null,myVote:null,votes:[],vid:null};
+function toxResultsHTML(jornadaKey,votes,myVote){
+  const vs=votes.filter(v=>v.jornada===jornadaKey);
+  const counts={};
+  vs.forEach(v=>counts[v.player]=(counts[v.player]||0)+1);
+  const total=vs.length;
+  const rows=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length) return `<div class="toxsub">Todavía no hay votos en esta jornada. ¡Sé el primero en señalar al tóxico! ☣️</div>`;
+  return rows.map(([name,n],i)=>{
+    const pct=total?Math.round(n/total*100):0;
+    return `<div class="trow"><div class="top"><span>${i===0?"💀 ":""}<b>${name}</b>${myVote===name?'<span class="tmine">tu voto</span>':""}</span><span>${n} voto${n===1?"":"s"} · ${pct}%</span></div><div class="tbar"><i style="width:${pct}%"></i></div></div>`;
+  }).join("")+`<div class="toxsub" style="margin-top:8px">Total: ${total} voto${total===1?"":"s"} · nivel de toxicidad medido en vivo ☣️</div>`;
+}
+function toxHistHTML(votes){
+  if(!votes.length) return "";
+  const totals={},wins={};
+  const byJ={};
+  votes.forEach(v=>{ totals[v.player]=(totals[v.player]||0)+1; (byJ[v.jornada]=byJ[v.jornada]||{})[v.player]=((byJ[v.jornada]||{})[v.player]||0)+1; });
+  Object.values(byJ).forEach(c=>{ const mx=Math.max(...Object.values(c)); Object.entries(c).forEach(([p,n])=>{ if(n===mx) wins[p]=(wins[p]||0)+1; }); });
+  const rows=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const past=Object.keys(byJ).sort().reverse().filter(k=>k!==TOX.current.key);
+  let h=`<h3>☣️ Tóxicos históricos</h3>`+rows.map(([name,n],i)=>`<div class="trow"><div class="top"><span>${i===0?"👑💀 ":""}<b>${name}</b></span><span>${n} votos · ${wins[name]||0} jornada${(wins[name]||0)===1?"":"s"} ganada${(wins[name]||0)===1?"":"s"}</span></div><div class="tbar"><i style="width:${Math.round(n/rows[0][1]*100)}%"></i></div></div>`).join("");
+  if(past.length){
+    h+=`<h3 style="margin-top:12px">Jornadas anteriores</h3>`+past.map(k=>{
+      const c=byJ[k]; const mx=Math.max(...Object.values(c));
+      const w=Object.entries(c).filter(([,n])=>n===mx).map(([p])=>p).join(" / ");
+      const tot=Object.values(c).reduce((s,n)=>s+n,0);
+      return `<div class="tpast" onclick="document.getElementById('tp-${k}').style.display=document.getElementById('tp-${k}').style.display==='block'?'none':'block'">${fmtDate(k)} · tóxico: <span class="win">${w}</span> (${mx} de ${tot} votos) ▾<div id="tp-${k}" style="display:none;margin-top:6px">${toxResultsHTML(k,votes,null)}</div></div>`;
+    }).join("");
+  }
+  return h;
+}
+function renderToxic(){
+  const j=TOX.current;
+  if(!j){ $("toxSub").textContent="Todavía no hay una jornada con plantel registrado para votar."; return; }
+  $("toxSub").innerHTML=`Jornada del <b>${fmtDate(j.key)}</b> · ${j.matches} partido${j.matches===1?"":"s"} · Solo votan por los que jugaron. Un voto por persona; los resultados se revelan al votar. ☣️`;
+  const players=Object.values(j.players).sort((a,b)=>b.pj-a.pj||a.name.localeCompare(b.name));
+  if(TOX.myVote){
+    $("toxBody").innerHTML=toxResultsHTML(j.key,TOX.votes,TOX.myVote);
+  }else{
+    $("toxBody").innerHTML=`<div class="tgrid">`+players.map(p=>`<div class="tcard ${TOX.selected===p.name?"sel":""}" onclick="toxSelect('${p.name.replace(/'/g,"\'")}')"><div class="skull">☣️</div><div class="n">${p.name}</div><div class="s">${p.pj} PJ · ⚽ ${p.g} · 🅰️ ${p.a} · ${(p.r/p.pj).toFixed(1)} prom.</div></div>`).join("")+`</div>`+(TOX.selected?`<button class="tbtn" id="toxVoteBtn" onclick="toxVote()">☣️ Votar por ${TOX.selected} como el más tóxico</button>`:`<div class="toxsub" style="margin-top:10px;text-align:center">Toca un jugador para elegirlo. Los votos se ven después de votar. 🤫</div>`);
+  }
+  $("toxHist").innerHTML=toxHistHTML(TOX.votes);
+}
+function toxSelect(name){ TOX.selected=name; renderToxic(); }
+async function toxVote(){
+  const btn=$("toxVoteBtn"); if(btn){ btn.disabled=true; btn.textContent="☣️ Registrando tu voto…"; }
+  try{
+    const res=await fbVote(TOX.current.key,TOX.selected,TOX.vid);
+    localStorage.setItem("toxicVote_"+TOX.current.key,TOX.selected);
+    TOX.myVote=TOX.selected;
+    TOX.votes=await fbListVotes();
+    if(res==="exists"){ const mine=TOX.votes.find(v=>v.jornada===TOX.current.key); }
+    renderToxic();
+  }catch(e){
+    if(btn){ btn.disabled=false; btn.textContent="☣️ Reintentar voto"; }
+    $("toxSub").innerHTML+=" <b>No se pudo registrar el voto; revisa tu conexión e inténtalo otra vez.</b>";
+  }
+}
+async function initToxic(){
+  TOX.jornadas=buildJornadas();
+  TOX.current=TOX.jornadas[0]||null;
+  if(!TOX.current){ renderToxic(); return; }
+  try{
+    TOX.vid=await voterId();
+    TOX.votes=await fbListVotes();
+    const local=localStorage.getItem("toxicVote_"+TOX.current.key);
+    // voto propio: por documento determinista o por marca local
+    const r=await fetch(`${FB_BASE}/toxic_votes/${TOX.current.key}_${TOX.vid}?key=${FB_KEY}`);
+    if(r.ok){ const d=await r.json(); TOX.myVote=d.fields.player.stringValue; }
+    else if(local){ TOX.myVote=local; }
+  }catch(e){ /* sin conexión: se muestra la encuesta sin resultados */ }
+  renderToxic();
+}
 render();
 refreshLive();
+initToxic();
 </script></body></html>
