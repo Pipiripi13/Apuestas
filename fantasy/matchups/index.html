@@ -225,6 +225,7 @@
     <div class="psum2" id="playersSummary">Cargando jugadores…</div>
     <div class="chips" id="playerChips">
       <button class="chip on" id="startersToggle">⭐ Solo titulares</button>
+      <button class="chip" id="todayToggle">📅 Juegan hoy: apagado</button>
       <button class="chip on" data-f="all">Todos</button>
       <button class="chip" data-f="fav">Solo a favor</button>
       <button class="chip" data-f="against">Solo en contra</button>
@@ -249,7 +250,7 @@
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.<br><br>En 1v1: busca otro usuario de Sleeper y ves tu historial contra él en toda la temporada — récord total y por liga, el resultado de cada enfrentamiento ya jugado, el partido en curso si se enfrentan esta semana, y si queda un partido pendiente, en qué semana y en qué liga. Cuenta solo las ligas que comparten (sin Best Ball; Guillotine no tiene duelos directos). En semanas de playoffs el rival puede aparecer cuando se arme la llave.</p>
+  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. El filtro «Juegan hoy» deja solo a los jugadores cuyo equipo juega hoy (jueves, domingo o lunes, según la fecha en Ecuador), con su partido y hora. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.<br><br>En 1v1: busca otro usuario de Sleeper y ves tu historial contra él en toda la temporada — récord total y por liga, el resultado de cada enfrentamiento ya jugado, el partido en curso si se enfrentan esta semana, y si queda un partido pendiente, en qué semana y en qué liga. Cuenta solo las ligas que comparten (sin Best Ball; Guillotine no tiene duelos directos). En semanas de playoffs el rival puede aparecer cuando se arme la llave.</p>
 </div>
 
 <script>
@@ -276,6 +277,37 @@ function renderStartersToggle(){
   const b=$("startersToggle"); if(!b) return;
   b.classList.toggle("on",STARTERS_ONLY);
   b.textContent=STARTERS_ONLY?"⭐ Solo titulares":"⭐ Solo titulares: apagado";
+}
+let TODAY_ONLY=false; // filtro «Juegan hoy» de la pestaña Jugadores
+function loadTodayOnly(){
+  TODAY_ONLY=false;
+  if(!CURRENT_USERNAME) return;
+  if(localStorage.getItem("todayOnly:"+CURRENT_USERNAME.toLowerCase())==="1") TODAY_ONLY=true;
+}
+function saveTodayOnly(){
+  if(CURRENT_USERNAME) localStorage.setItem("todayOnly:"+CURRENT_USERNAME.toLowerCase(),TODAY_ONLY?"1":"0");
+  renderTodayToggle();
+}
+function renderTodayToggle(){
+  const b=$("todayToggle"); if(!b) return;
+  b.classList.toggle("on",TODAY_ONLY);
+  b.textContent=TODAY_ONLY?"📅 Juegan hoy":"📅 Juegan hoy: apagado";
+}
+function guayaquilDate(d){ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
+function playsToday(team){
+  const ts=team?TEAMSTATE[team]:null;
+  if(!ts) return false;
+  if(ts.state==="in") return true;
+  if(!ts.date) return false;
+  return guayaquilDate(new Date(ts.date))===guayaquilDate(new Date());
+}
+function todaysGames(){
+  const seen={}, out=[];
+  for(const t in TEAMSTATE){ const ts=TEAMSTATE[t]; if(ts.match&&playsToday(t)&&!seen[ts.match]){ seen[ts.match]=1; out.push(ts); } }
+  return out.sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+}
+function todayLabel(){
+  return new Date().toLocaleDateString("es-EC",{weekday:"long",day:"numeric",month:"short",timeZone:"America/Guayaquil"});
 }
 const MAX_WEEK=18;
 function leagueSelected(lg){ return SELECTED_LEAGUES===null||SELECTED_LEAGUES.has(lg.league_id); }
@@ -535,12 +567,25 @@ function renderPlayers(){
   PLAYERS_VIEW=computePlayersView();
   const totalLeagues=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1).length;
   const leaguesCount=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1&&leagueSelected(L.lg)).length;
-  const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
   const wkTxt=WEEK?` en la <b style="color:var(--txt)">semana ${WEEK}</b>`:"";
-  $("playersSummary").innerHTML=PLAYERS_VIEW.length
-    ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> ${STARTERS_ONLY?"titulares":"(titulares y banca)"}${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
-    : (LEAGUES_DATA.length?"Ningún jugador en las ligas seleccionadas para esta semana.":"Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».");
-  let rows=PLAYERS_VIEW;
+  let baseRows=PLAYERS_VIEW;
+  if(TODAY_ONLY){
+    baseRows=PLAYERS_VIEW.filter(r=>playsToday(r.team));
+    const games=todaysGames();
+    const crossedT=baseRows.filter(r=>r.fav.length&&r.against.length).length;
+    const gamesTxt=games.length?games.map(g=>`${esc(g.match)}${g.state==="in"?" · en vivo":g.state==="post"?" · final":" · "+esc(g.kick)}`).join(" · "):"";
+    $("playersSummary").innerHTML=!LEAGUES_DATA.length
+      ? "Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver»."
+      : games.length
+        ? `<b style="color:var(--txt)">${baseRows.length} jugadores que juegan hoy</b> (${esc(todayLabel())})${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossedT} cruzados. Hoy: ${gamesTxt}. Toca un número para ver las ligas.`
+        : `Hoy (${esc(todayLabel())}) no hay partidos${wkTxt}. Apaga «Juegan hoy» para ver a todos los jugadores de la semana.`;
+  }else{
+    const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
+    $("playersSummary").innerHTML=PLAYERS_VIEW.length
+      ? `<b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> ${STARTERS_ONLY?"titulares":"(titulares y banca)"}${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados (a favor en unas, en contra en otras). Toca un número para ver las ligas.`
+      : (LEAGUES_DATA.length?"Ningún jugador en las ligas seleccionadas para esta semana.":"Todavía no hay jugadores para mostrar. Escribe un usuario y toca «Ver».");
+  }
+  let rows=baseRows;
   if(PLAYER_FILTER==="fav") rows=rows.filter(r=>r.fav.length&&!r.against.length);
   else if(PLAYER_FILTER==="against") rows=rows.filter(r=>r.against.length&&!r.fav.length);
   else if(PLAYER_FILTER==="crossed") rows=rows.filter(r=>r.fav.length&&r.against.length);
@@ -557,7 +602,7 @@ function renderPlayers(){
   };
   $("playersList").innerHTML=`<table class="players"><tr><th>Jugador</th><th>A favor</th><th>En contra</th><th>Total</th></tr>`+
     rows.map(r=>`<tr>
-      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span>${tb(r)}</td>
+      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span>${TODAY_ONLY&&TEAMSTATE[r.team]?`<span class="pm">📅 Hoy · ${esc(TEAMSTATE[r.team].match)}${TEAMSTATE[r.team].state==="in"?" · en vivo":TEAMSTATE[r.team].state==="post"?" · final":" · "+esc(TEAMSTATE[r.team].kick)}</span>`:""}${tb(r)}</td>
       <td>${num(r,"fav")}</td>
       <td>${num(r,"against")}</td>
       <td><span class="tot">${r.total}</span></td>
@@ -838,7 +883,10 @@ async function loadTeamStates(week,season){
         rem=Math.max(0,Math.min(1,1-elapsed/60));
       }
       const kick=ev.date?new Date(ev.date).toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Guayaquil"}):"";
-      (ev.competitions[0].competitors||[]).forEach(c=>{ out[c.team.abbreviation]={state:st,rem,kick}; });
+      const comps=ev.competitions[0].competitors||[];
+      const away=comps.find(c=>c.homeAway==="away"), home=comps.find(c=>c.homeAway==="home");
+      const match=(away&&home)?away.team.abbreviation+" @ "+home.team.abbreviation:"";
+      comps.forEach(c=>{ out[c.team.abbreviation]={state:st,rem,kick,date:ev.date||"",match}; });
       if(out["WSH"]&&!out["WAS"]) out["WAS"]=out["WSH"];
     });
   }catch(e){ return {}; }
@@ -850,7 +898,7 @@ async function loadUser(username,weekOverride){
   const mySeq=++LOAD_SEQ;
   const stale=()=>mySeq!==LOAD_SEQ;
   $("err").style.display="none";
-  if(FILTER_FOR!==username.toLowerCase()){ CURRENT_USERNAME=username; loadLeagueFilter(); loadStartersOnly(); renderStartersToggle(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; closeModal(); }
+  if(FILTER_FOR!==username.toLowerCase()){ CURRENT_USERNAME=username; loadLeagueFilter(); loadStartersOnly(); renderStartersToggle(); loadTodayOnly(); renderTodayToggle(); LAST_PLAYER_PID=null; $("presult").innerHTML=""; $("psearch").value=""; closeModal(); }
   $("list").innerHTML='<div class="load">Cargando ligas de @'+username+'…</div>';
   $("playersList").innerHTML='<div class="load">Cargando jugadores…</div>';
   try{
@@ -1056,6 +1104,7 @@ $("oppUser").addEventListener("focus",e=>oppSuggestions(e.target.value));
 $("oppUser").addEventListener("click",e=>oppSuggestions(e.target.value));
 document.addEventListener("click",e=>{ if(!e.target.closest("#view1v1 .psearch")) $("oppSugg").style.display="none"; });
 $("startersToggle").onclick=()=>{ STARTERS_ONLY=!STARTERS_ONLY; saveStartersOnly(); renderPlayers(); };
+$("todayToggle").onclick=()=>{ TODAY_ONLY=!TODAY_ONLY; saveTodayOnly(); renderPlayers(); };
 document.querySelectorAll("#playerChips .chip[data-f]").forEach(el=>{ el.onclick=()=>{
   PLAYER_FILTER=el.dataset.f;
   document.querySelectorAll("#playerChips .chip").forEach(c=>c.classList.toggle("on",c===el));
