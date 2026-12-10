@@ -144,6 +144,15 @@
   .mbox{overflow:hidden}
   .mhead button{flex:none}
   .standwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .h2hcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .h2hhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+  .h2hhead .lg{font-weight:800;font-size:16px}
+  .h2hhead .rec{font-weight:800;font-size:15px;white-space:nowrap}
+  .h2hrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .h2hrow .wk{color:var(--mut)}
+  .h2hrow .sc{font-weight:700;white-space:nowrap}
+  .h2hpend{margin-top:8px;font-size:13px;font-weight:700;color:var(--acc)}
+  .h2hnote{margin-top:8px;font-size:13px;color:var(--mut)}
   @media (max-width:480px){
     .modal{padding:14px 6px}
     .mbox{padding:12px}
@@ -176,7 +185,7 @@
     <button id="go">Ver</button>
   </div>
   <div class="err" id="err"></div>
-  <div class="weekbar">
+  <div class="weekbar" id="weekbar">
     <button class="wbtn" id="weekPrev" aria-label="Semana anterior">‹</button>
     <select id="weekSel" aria-label="Semana a analizar"></select>
     <button class="wbtn" id="weekNext" aria-label="Semana siguiente">›</button>
@@ -185,6 +194,7 @@
   <div class="tabs">
     <button id="tabMatchups" class="tab on">Matchups</button>
     <button id="tabJugadores" class="tab">Jugadores</button>
+    <button id="tab1v1" class="tab">1v1</button>
   </div>
   <div id="viewMatchups">
     <button id="spoilerBtn" class="spbtn">🙈 Sin spoilers: <b id="spoilerState">apagado</b></button>
@@ -216,13 +226,24 @@
     </div>
     <div id="playersList"><div class="load">Cargando jugadores…</div></div>
   </div>
+  <div id="view1v1" style="display:none">
+    <div class="psearch">
+      <div class="search" style="margin-bottom:0">
+        <input id="oppUser" type="text" placeholder="Usuario rival de Sleeper (ej. jlvascones27)" autocapitalize="none" autocomplete="off">
+        <button id="oppGo">Ver</button>
+      </div>
+      <div id="oppSugg" class="sugg"></div>
+    </div>
+    <div class="psum2" id="h2hSummary">Busca un usuario rival para ver tu historial contra él en toda la temporada: récord, resultados por liga y si queda un partido pendiente.</div>
+    <div id="h2hList"></div>
+  </div>
   <div id="modal" class="modal">
     <div class="mbox">
       <div class="mhead"><span id="mtitle"></span><button id="mclose">✕</button></div>
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.</p>
+  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.<br><br>En 1v1: busca otro usuario de Sleeper y ves tu historial contra él en toda la temporada — récord total y por liga, el resultado de cada enfrentamiento ya jugado, el partido en curso si se enfrentan esta semana, y si queda un partido pendiente, en qué semana y en qué liga. Cuenta solo las ligas que comparten (sin Best Ball; Guillotine no tiene duelos directos). En semanas de playoffs el rival puede aparecer cuando se arme la llave.</p>
 </div>
 
 <script>
@@ -310,6 +331,7 @@ function buildUrl(){
   const params=new URLSearchParams();
   if(CURRENT_USERNAME) params.set("u",CURRENT_USERNAME);
   if(SELECTED_WEEK&&(CURRENT_WEEK==null||SELECTED_WEEK!==CURRENT_WEEK)) params.set("w",SELECTED_WEEK);
+  if(H2H_OPP) params.set("vs",H2H_OPP);
   return "?"+params.toString()+"#"+ACTIVE_TAB;
 }
 function updateUrl(push=true){
@@ -547,6 +569,117 @@ function showPlayerLeagues(pid,side){
   document.querySelector(".mbox").classList.add("small");
   openModal();
 }
+let H2H_OPP=null, H2H_LOADED=null, H2H_SEQ=0;
+async function loadH2H(oppName){
+  oppName=(oppName||"").trim().replace(/^@/,"");
+  if(!oppName) return;
+  const mySeq=++H2H_SEQ;
+  $("oppSugg").style.display="none";
+  $("h2hSummary").innerHTML="Buscando a <b>@"+esc(oppName)+"</b>…";
+  $("h2hList").innerHTML='<div class="load">Cargando el historial de la temporada…</div>';
+  try{
+    if(!CURRENT_USERNAME||!LEAGUES_DATA.length) throw new Error("nodata");
+    const opp=await get("/user/"+encodeURIComponent(oppName));
+    if(mySeq!==H2H_SEQ) return;
+    if(!opp||!opp.user_id) throw new Error("nouser");
+    if((opp.username||"").toLowerCase()===CURRENT_USERNAME.toLowerCase()) throw new Error("self");
+    H2H_OPP=opp.username||oppName; H2H_LOADED=H2H_OPP.toLowerCase()+"|"+CURRENT_USERNAME.toLowerCase();
+    updateUrl(false);
+    const curWeek=CURRENT_WEEK||WEEK||1;
+    const shared=[];
+    for(const L of LEAGUES_DATA){
+      if(L.lg.settings.best_ball===1) continue; // Best Ball no cuenta
+      const oppRoster=L.rosters.find(r=>r.owner_id===opp.user_id||(r.co_owners||[]).includes(opp.user_id));
+      if(oppRoster) shared.push({L,oppRoster});
+    }
+    if(!shared.length){
+      $("h2hSummary").innerHTML=`<b>@${esc(H2H_OPP)}</b> no comparte ninguna liga contigo esta temporada (sin contar Best Ball).`;
+      $("h2hList").innerHTML="";
+      return;
+    }
+    const results=await Promise.all(shared.map(async({L,oppRoster})=>{
+      const isGuil=L.lg.settings.type===3;
+      const meetings=[]; let pending=null, live=null;
+      if(!isGuil){
+        const weeks=await Promise.all(Array.from({length:MAX_WEEK},(_,i)=>i+1).map(w=>get(`/league/${L.lg.league_id}/matchups/${w}`).catch(()=>null)));
+        weeks.forEach((ms,i)=>{
+          const w=i+1; if(!ms) return;
+          const mine=ms.find(m=>m.roster_id===L.myRosterId);
+          const theirs=ms.find(m=>m.roster_id===oppRoster.roster_id);
+          if(!mine||!theirs||mine.matchup_id==null||mine.matchup_id!==theirs.matchup_id) return;
+          const mp=mine.points||0, op=theirs.points||0;
+          if(w<curWeek) meetings.push({week:w,mp,op,res:mp>op?"W":(mp<op?"L":"T")});
+          else if(w===curWeek) live={week:w,mp,op};
+          else if(!pending) pending={week:w};
+        });
+      }
+      return {league:L.lg.name,isGuil,oppTeam:(L.uname[oppRoster.owner_id]||{}).name||opp.display_name,meetings,pending,live};
+    }));
+    if(mySeq!==H2H_SEQ) return;
+    renderH2H(opp,results,curWeek);
+  }catch(e){
+    if(mySeq!==H2H_SEQ) return;
+    const msg=e.message==="nouser"?`No encontré al usuario «${esc(oppName)}» en Sleeper. Revisa el nombre exacto.`
+      :e.message==="self"?"Ese eres tú mismo 😄 Busca a otro usuario."
+      :e.message==="nodata"?"Primero carga tus ligas con tu usuario y luego busca al rival."
+      :"No pude cargar el historial. Revisa tu conexión e inténtalo de nuevo.";
+    $("h2hSummary").innerHTML=msg;
+    $("h2hList").innerHTML="";
+  }
+}
+function renderH2H(opp,results,curWeek){
+  let W=0,Ls=0,T=0,PF=0,PA=0;
+  const pendings=[];
+  results.forEach(r=>{
+    r.meetings.forEach(m=>{ if(m.res==="W")W++; else if(m.res==="L")Ls++; else T++; PF+=m.mp; PA+=m.op; });
+    if(r.live) pendings.push({league:r.league,week:r.live.week,live:true});
+    else if(r.pending) pendings.push({league:r.league,week:r.pending.week,live:false});
+  });
+  pendings.sort((a,b)=>a.week-b.week);
+  const rec=`${W}-${Ls}${T?"-"+T:""}`;
+  let pendTxt;
+  if(pendings.length){
+    const p=pendings[0];
+    pendTxt=p.live?`🔴 <b>Están jugando esta semana (${p.week})</b> en ${esc(p.league)}.`
+      :`⏳ <b>Queda un partido pendiente:</b> semana ${p.week} en ${esc(p.league)}${pendings.length>1?` (y ${pendings.length-1} más)`:""}.`;
+  }else{
+    pendTxt="No queda ningún partido pendiente programado entre ustedes esta temporada (en playoffs el rival se define al armarse la llave).";
+  }
+  $("h2hSummary").innerHTML=`Contra <b>@${esc(H2H_OPP)}</b> (${esc(opp.display_name||"")}): récord de temporada <b style="color:var(--txt)">${rec}</b> en ${results.length} ${results.length===1?"liga compartida":"ligas compartidas"} · PF ${f1(PF)} · PA ${f1(PA)}.<br>${pendTxt}`;
+  const sorted=[...results].sort((a,b)=>((b.meetings.length+(b.pending||b.live?0.5:0))-(a.meetings.length+(a.pending||a.live?0.5:0))));
+  $("h2hList").innerHTML=sorted.map(r=>{
+    if(r.isGuil) return `<div class="h2hcard"><div class="h2hhead"><span class="lg">${esc(r.league)}</span><span class="rec">—</span></div><div class="h2hnote">Guillotine no tiene duelos directos 1 contra 1; no cuenta en el récord.</div></div>`;
+    const w=r.meetings.filter(m=>m.res==="W").length, l=r.meetings.filter(m=>m.res==="L").length, t=r.meetings.filter(m=>m.res==="T").length;
+    const lrec=r.meetings.length?`${w}-${l}${t?"-"+t:""}`:"sin enfrentamientos";
+    const rows=r.meetings.map(m=>`<div class="h2hrow"><span class="wk">Semana ${m.week}</span><span class="sc">${f1(m.mp)}–${f1(m.op)}</span><span style="font-weight:700;color:${m.res==="W"?"var(--grn)":m.res==="L"?"var(--red)":"var(--mut)"}">${m.res==="W"?"Ganó":m.res==="L"?"Perdió":"Empató"}</span></div>`).join("");
+    const liveRow=r.live?`<div class="h2hrow"><span class="wk">Semana ${r.live.week} · en curso</span><span class="sc">${f1(r.live.mp)}–${f1(r.live.op)}</span><span style="font-weight:700;color:var(--acc)">${r.live.mp>r.live.op?"Ganando":r.live.mp<r.live.op?"Perdiendo":"Empatado"}</span></div>`:"";
+    const pend=r.pending?`<div class="h2hpend">⏳ Pendiente: semana ${r.pending.week}</div>`:"";
+    const none=(!r.meetings.length&&!r.live&&!r.pending)?`<div class="h2hnote">Todavía no se han enfrentado esta temporada en esta liga.</div>`:"";
+    return `<div class="h2hcard"><div class="h2hhead"><span class="lg">${esc(r.league)}</span><span class="rec">${lrec}</span></div><div class="h2hnote" style="margin:0 0 4px">vs ${esc(r.oppTeam)}</div>${rows}${liveRow}${pend}${none}</div>`;
+  }).join("");
+}
+function oppSuggestions(q){
+  q=(q||"").trim().toLowerCase().replace(/^@/,"");
+  const box=$("oppSugg");
+  if(q.length<2||!LEAGUES_DATA.length){ box.style.display="none"; return; }
+  const seen=new Set(), out=[];
+  for(const L of LEAGUES_DATA){
+    for(const uid in L.uname){
+      const u=L.uname[uid]; if(!u.username) continue;
+      const un=u.username.toLowerCase();
+      if(un===CURRENT_USERNAME.toLowerCase()||seen.has(un)) continue;
+      if(un.includes(q)||(u.owner||"").toLowerCase().includes(q)||(u.name||"").toLowerCase().includes(q)){
+        seen.add(un); out.push({username:u.username,team:u.name,league:L.lg.name});
+        if(out.length>=8) break;
+      }
+    }
+    if(out.length>=8) break;
+  }
+  if(!out.length){ box.style.display="none"; return; }
+  box.innerHTML=out.map(o=>`<div data-u="${esc(o.username)}"><b>@${esc(o.username)}</b> <span style="color:var(--mut)">· ${esc(o.team)} · ${esc(o.league)}</span></div>`).join("");
+  box.style.display="block";
+  box.querySelectorAll("div[data-u]").forEach(el=>{ el.onclick=()=>{ $("oppUser").value=el.dataset.u; loadH2H(el.dataset.u); }; });
+}
 let ACTIVE_TAB="matchups";
 let MODAL_PUSHED=false, MODAL_VIEW=null; // entrada de historial del cuadrito y qué muestra
 function setTab(tab,push=true){
@@ -554,8 +687,11 @@ function setTab(tab,push=true){
   ACTIVE_TAB=tab;
   $("tabMatchups").classList.toggle("on",tab==="matchups");
   $("tabJugadores").classList.toggle("on",tab==="jugadores");
+  $("tab1v1").classList.toggle("on",tab==="1v1");
   $("viewMatchups").style.display=tab==="matchups"?"block":"none";
   $("viewJugadores").style.display=tab==="jugadores"?"block":"none";
+  $("view1v1").style.display=tab==="1v1"?"block":"none";
+  $("weekbar").style.display=tab==="1v1"?"none":"grid";
   if(tab==="jugadores") renderPlayers();
   if(push) updateUrl(true);
 }
@@ -689,7 +825,7 @@ async function loadUser(username,weekOverride){
           get("/league/"+lg.league_id+"/rosters"),get("/league/"+lg.league_id+"/users"),get("/league/"+lg.league_id+"/matchups/"+week)]);
         const mine=rosters.find(r=>r.owner_id===user.user_id);
         if(!mine) continue;
-        const uname={}; users.forEach(u=>{uname[u.user_id]={name:(u.metadata&&u.metadata.team_name)||u.display_name,owner:u.display_name};});
+        const uname={}; users.forEach(u=>{uname[u.user_id]={name:(u.metadata&&u.metadata.team_name)||u.display_name,owner:u.display_name,username:u.username||u.display_name||""};});
         const tname=rid=>{const r=rosters.find(x=>x.roster_id===rid);return r?uname[r.owner_id]:{name:"Equipo "+rid,owner:""};};
         const rec=rid=>{const r=rosters.find(x=>x.roster_id===rid);return r?r.settings.wins+"-"+r.settings.losses:"";};
         // standings position
@@ -762,6 +898,7 @@ async function loadUser(username,weekOverride){
     $("sWinLab").textContent=isPast?"Ganados":(isFuture?"Proy. ganados":"Ganando");
     $("sLoseLab").textContent=isPast?"Perdidos":(isFuture?"Proy. perdidos":"Perdiendo");
     renderCards(); renderLeagueFilter(); renderPlayers();
+    if(H2H_OPP&&H2H_LOADED!==H2H_OPP.toLowerCase()+"|"+CURRENT_USERNAME.toLowerCase()) loadH2H(H2H_OPP);
     if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
     $("upd").textContent=(isPast?"Finalizada":(isFuture?"Por jugar":"En vivo"))+" · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
@@ -861,6 +998,11 @@ $("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal();
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("modal").classList.contains("open")) closeModal(); });
 $("tabMatchups").onclick=()=>setTab("matchups");
 $("tabJugadores").onclick=()=>setTab("jugadores");
+$("tab1v1").onclick=()=>setTab("1v1");
+$("oppGo").onclick=()=>loadH2H($("oppUser").value);
+$("oppUser").addEventListener("keydown",e=>{ if(e.key==="Enter") loadH2H($("oppUser").value); });
+$("oppUser").addEventListener("input",e=>oppSuggestions(e.target.value));
+document.addEventListener("click",e=>{ if(!e.target.closest("#view1v1 .psearch")) $("oppSugg").style.display="none"; });
 $("startersToggle").onclick=()=>{ STARTERS_ONLY=!STARTERS_ONLY; saveStartersOnly(); renderPlayers(); };
 document.querySelectorAll("#playerChips .chip[data-f]").forEach(el=>{ el.onclick=()=>{
   PLAYER_FILTER=el.dataset.f;
@@ -881,7 +1023,7 @@ window.addEventListener("popstate",e=>{
     history.pushState({tab:"matchups",week:SELECTED_WEEK},"",buildUrl());
     return;
   }
-  const tab=st.tab||(location.hash==="#jugadores"?"jugadores":"matchups");
+  const tab=st.tab||(location.hash==="#jugadores"?"jugadores":location.hash==="#1v1"?"1v1":"matchups");
   setTab(tab,false);
   const w=st.week;
   if(w&&w!==SELECTED_WEEK){ SELECTED_WEEK=w; renderWeekSel(); if(CURRENT_USERNAME) loadUser(CURRENT_USERNAME,w); }
@@ -895,7 +1037,9 @@ applySpoiler();
 const params=new URLSearchParams(location.search);
 const wParam=parseInt(params.get("w"));
 if(wParam>=1&&wParam<=MAX_WEEK) SELECTED_WEEK=wParam;
-setTab(location.hash==="#jugadores"?"jugadores":"matchups",false);
+const vsParam=params.get("vs");
+if(vsParam){ H2H_OPP=vsParam; $("oppUser").value=vsParam; }
+setTab(location.hash==="#jugadores"?"jugadores":location.hash==="#1v1"?"1v1":"matchups",false);
 renderWeekSel();
 const q=params.get("u")||localStorage.getItem("sleeperUser")||"blackmenendez";
 $("user").value=q; CURRENT_USERNAME=q; loadStartersOnly(); renderStartersToggle(); updateUrl(false);
