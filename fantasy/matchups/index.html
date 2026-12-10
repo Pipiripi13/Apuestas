@@ -250,7 +250,7 @@
       <div id="mbody"></div>
     </div>
   </div>
-  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. El filtro «Juegan hoy» deja solo a los jugadores cuyo equipo juega hoy (jueves, domingo o lunes, según la fecha en Ecuador), con su partido y hora. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.<br><br>En 1v1: busca otro usuario de Sleeper y ves tu historial contra él en toda la temporada — récord total y por liga, el resultado de cada enfrentamiento ya jugado, el partido en curso si se enfrentan esta semana, y si queda un partido pendiente, en qué semana y en qué liga. Cuenta solo las ligas que comparten (sin Best Ball; Guillotine no tiene duelos directos). En semanas de playoffs el rival puede aparecer cuando se arme la llave.</p>
+  <p class="note">Datos desde la API pública de Sleeper (estados de partido desde ESPN; proyecciones de Sleeper ajustadas por el tiempo restante de cada partido), actualizados en tu navegador cada 60 segundos. Con el selector de semana puedes analizar cualquier semana de la temporada: por defecto la semana en curso; las pasadas muestran resultados finales (y la tabla de posiciones recalculada al cierre de esa semana) y las futuras muestran los titulares y rivales que Sleeper ya tiene cargados, con la proyección como referencia — ojo: en semanas de playoffs el rival puede cambiar cuando se arme la llave. En Matchups: primero los partidos en pelea, del final proyectado más cerrado al más alejado; al final, los definidos. La etiqueta verde marca los partidos en pelea y la morada los definidos. En el centro: puntos reales y, debajo, la proyección.<br><br>En Jugadores: por defecto solo titulares de la semana elegida (filtro «Solo titulares»); si lo apagas, también cuentan los jugadores de banca de tu equipo y del rival. El filtro «Juegan hoy» deja solo a los jugadores cuyo equipo juega hoy (jueves, domingo o lunes, según la fecha en Ecuador), con su partido y hora; aplica solo en la semana en curso (en otras semanas queda pausado y ves a todos) y se apaga solo al cambiar el día. Sin contar ligas Best Ball. «A favor» = ligas donde el jugador es titular de tu equipo; «En contra» = ligas donde es titular del rival de esa semana (en Guillotine, titular de cualquier otro equipo). Con el filtro de ligas eliges qué ligas cuentan (por defecto todas; tu selección se recuerda para ese usuario). Orden: por total de ligas (a favor + en contra), de mayor a menor. Toca un número para ver en qué ligas participa por ese lado; toca el nombre para ver su detalle completo.<br><br>En 1v1: busca otro usuario de Sleeper y ves tu historial contra él en toda la temporada — récord total y por liga, el resultado de cada enfrentamiento ya jugado, el partido en curso si se enfrentan esta semana, y si queda un partido pendiente, en qué semana y en qué liga. Cuenta solo las ligas que comparten (sin Best Ball; Guillotine no tiene duelos directos). En semanas de playoffs el rival puede aparecer cuando se arme la llave.</p>
 </div>
 
 <script>
@@ -279,19 +279,27 @@ function renderStartersToggle(){
   b.textContent=STARTERS_ONLY?"⭐ Solo titulares":"⭐ Solo titulares: apagado";
 }
 let TODAY_ONLY=false; // filtro «Juegan hoy» de la pestaña Jugadores
+let TEAMSTATE_OK=true; // false cuando ESPN no respondió: el filtro no debe fingir que hoy no hay partidos
 function loadTodayOnly(){
   TODAY_ONLY=false;
   if(!CURRENT_USERNAME) return;
-  if(localStorage.getItem("todayOnly:"+CURRENT_USERNAME.toLowerCase())==="1") TODAY_ONLY=true;
+  const key="todayOnly:"+CURRENT_USERNAME.toLowerCase();
+  const raw=localStorage.getItem(key);
+  if(raw==="1"){ TODAY_ONLY=true; localStorage.setItem(key,"1:"+guayaquilDate(new Date())); } // valor viejo sin fecha: se migra a hoy
+  else if(raw&&raw.startsWith("1:")){
+    if(raw.slice(2)===guayaquilDate(new Date())) TODAY_ONLY=true;
+    else localStorage.setItem(key,"0"); // «hoy» de ayer ya no es hoy: se apaga solo al cambiar el día
+  }
 }
 function saveTodayOnly(){
-  if(CURRENT_USERNAME) localStorage.setItem("todayOnly:"+CURRENT_USERNAME.toLowerCase(),TODAY_ONLY?"1":"0");
+  if(CURRENT_USERNAME) localStorage.setItem("todayOnly:"+CURRENT_USERNAME.toLowerCase(),TODAY_ONLY?"1:"+guayaquilDate(new Date()):"0");
   renderTodayToggle();
 }
+function todayFilterActive(){ return TODAY_ONLY&&WEEK!=null&&CURRENT_WEEK!=null&&WEEK===CURRENT_WEEK&&TEAMSTATE_OK; }
 function renderTodayToggle(){
   const b=$("todayToggle"); if(!b) return;
   b.classList.toggle("on",TODAY_ONLY);
-  b.textContent=TODAY_ONLY?"📅 Juegan hoy":"📅 Juegan hoy: apagado";
+  b.textContent=!TODAY_ONLY?"📅 Juegan hoy: apagado":(WEEK!=null&&CURRENT_WEEK!=null&&WEEK!==CURRENT_WEEK?"📅 Juegan hoy (pausado)":"📅 Juegan hoy");
 }
 function guayaquilDate(d){ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
 function playsToday(team){
@@ -299,7 +307,10 @@ function playsToday(team){
   if(!ts) return false;
   if(ts.state==="in") return true;
   if(!ts.date) return false;
-  return guayaquilDate(new Date(ts.date))===guayaquilDate(new Date());
+  const kick=new Date(ts.date), now=new Date();
+  if(guayaquilDate(kick)===guayaquilDate(now)) return true;
+  const diffH=(now-kick)/3600000; // partido que cruzó la medianoche: sigue contando unas horas tras terminar
+  return diffH>=0&&diffH<=8;
 }
 function todaysGames(){
   const seen={}, out=[];
@@ -497,6 +508,7 @@ function showPlayer(pid){
   const cls=k=>k==="fav"?"st-fav":(k==="against"?"st-against":(k==="free"?"st-free":"st-other"));
   $("presult").innerHTML=`<div class="card">
     <div class="lg"><span class="nm"><span class="pos" style="color:var(--acc);font-weight:700;font-size:12px">${p.position}</span> ${p.full_name} <span style="color:var(--mut);font-size:12px">${p.team}${p.injury_status?" · "+p.injury_status:""}</span></span><span class="tag">${pj!=null?"Proy. "+f1(pj)+" pts":""}</span></div>
+    ${TEAMSTATE_OK&&WEEK===CURRENT_WEEK&&playsToday(p.team)?`<div class="prow"><span class="lg2">📅 Juega hoy</span><span>${esc(TEAMSTATE[p.team].match)}${TEAMSTATE[p.team].state==="in"?" · en vivo":TEAMSTATE[p.team].state==="post"?" · final":" · "+esc(TEAMSTATE[p.team].kick)}</span></div>`:""}
     <div class="psum">
       <div class="stat"><b style="color:var(--grn)">${fav}</b><span>A tu favor</span></div>
       <div class="stat"><b style="color:var(--red)">${against}</b><span>En contra</span></div>
@@ -569,7 +581,8 @@ function renderPlayers(){
   const leaguesCount=LEAGUES_DATA.filter(L=>L.lg.settings.best_ball!==1&&leagueSelected(L.lg)).length;
   const wkTxt=WEEK?` en la <b style="color:var(--txt)">semana ${WEEK}</b>`:"";
   let baseRows=PLAYERS_VIEW;
-  if(TODAY_ONLY){
+  renderTodayToggle();
+  if(todayFilterActive()){
     baseRows=PLAYERS_VIEW.filter(r=>playsToday(r.team));
     const games=todaysGames();
     const crossedT=baseRows.filter(r=>r.fav.length&&r.against.length).length;
@@ -579,6 +592,13 @@ function renderPlayers(){
       : games.length
         ? `<b style="color:var(--txt)">${baseRows.length} jugadores que juegan hoy</b> (${esc(todayLabel())})${wkTxt} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossedT} cruzados. Hoy: ${gamesTxt}. Toca un número para ver las ligas.`
         : `Hoy (${esc(todayLabel())}) no hay partidos${wkTxt}. Apaga «Juegan hoy» para ver a todos los jugadores de la semana.`;
+  }else if(TODAY_ONLY&&LEAGUES_DATA.length&&(WEEK!==CURRENT_WEEK||!TEAMSTATE_OK)){
+    // Filtro encendido pero pausado: fuera de la semana en curso «hoy» no significa nada, y sin ESPN no se finge un día sin partidos.
+    const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
+    const why=!TEAMSTATE_OK
+      ? `No pude verificar los horarios de hoy (ESPN no respondió), así que «Juegan hoy» quedó pausado y ves a todos los jugadores${wkTxt}.`
+      : `«Juegan hoy» solo aplica en la semana en curso (semana ${CURRENT_WEEK}); estás viendo la semana ${WEEK}, así que ves a todos los jugadores de esa semana.`;
+    $("playersSummary").innerHTML=`${why} <b style="color:var(--txt)">${PLAYERS_VIEW.length} jugadores</b> ${STARTERS_ONLY?"titulares":"(titulares y banca)"} en <b style="color:var(--txt)">${leaguesCount} de ${totalLeagues} ligas</b> (sin Best Ball) · ${crossed} cruzados. Toca un número para ver las ligas.`;
   }else{
     const crossed=PLAYERS_VIEW.filter(r=>r.fav.length&&r.against.length).length;
     $("playersSummary").innerHTML=PLAYERS_VIEW.length
@@ -602,7 +622,7 @@ function renderPlayers(){
   };
   $("playersList").innerHTML=`<table class="players"><tr><th>Jugador</th><th>A favor</th><th>En contra</th><th>Total</th></tr>`+
     rows.map(r=>`<tr>
-      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span>${TODAY_ONLY&&TEAMSTATE[r.team]?`<span class="pm">📅 Hoy · ${esc(TEAMSTATE[r.team].match)}${TEAMSTATE[r.team].state==="in"?" · en vivo":TEAMSTATE[r.team].state==="post"?" · final":" · "+esc(TEAMSTATE[r.team].kick)}</span>`:""}${tb(r)}</td>
+      <td class="pname"><span class="pn" data-pid="${r.pid}"><span class="pos">${esc(r.pos)}</span>${esc(r.name)}</span><span class="pm">${esc(r.team)}${r.inj?" · "+esc(r.inj):""}${r.fav.length&&r.against.length?' · <span class="crossed">CRUZADO</span>':""}</span>${todayFilterActive()&&TEAMSTATE[r.team]?`<span class="pm">📅 Hoy · ${esc(TEAMSTATE[r.team].match)}${TEAMSTATE[r.team].state==="in"?" · en vivo":TEAMSTATE[r.team].state==="post"?" · final":" · "+esc(TEAMSTATE[r.team].kick)}</span>`:""}${tb(r)}</td>
       <td>${num(r,"fav")}</td>
       <td>${num(r,"against")}</td>
       <td><span class="tot">${r.total}</span></td>
@@ -889,8 +909,8 @@ async function loadTeamStates(week,season){
       comps.forEach(c=>{ out[c.team.abbreviation]={state:st,rem,kick,date:ev.date||"",match}; });
       if(out["WSH"]&&!out["WAS"]) out["WAS"]=out["WSH"];
     });
-  }catch(e){ return {}; }
-  return out;
+  }catch(e){ return null; } // null = ESPN no respondió (distinto de «hoy no hay partidos»)
+  return Object.keys(out).length?out:null;
 }
 const TYPE={0:"Redraft",1:"Keeper",2:"Dynasty",3:"Guillotine"};
 
@@ -913,7 +933,7 @@ async function loadUser(username,weekOverride){
     if(stale()) return;
     const [teamStates,,proj]=await Promise.all([loadTeamStates(week,season),loadPlayers(),loadProjections(week,season)]);
     if(stale()) return;
-    TEAMSTATE=teamStates; PROJ=proj;
+    TEAMSTATE_OK=teamStates!==null; TEAMSTATE=teamStates||{}; PROJ=proj;
     const cards=[]; const leaguesData=[];
     for(const lg of leagues){
       if(lg.settings.best_ball===1) continue; // ligas Best Ball no se trackean
