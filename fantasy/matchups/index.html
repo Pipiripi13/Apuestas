@@ -575,11 +575,12 @@ function showPlayerLeagues(pid,side){
   document.querySelector(".mbox").classList.add("small");
   openModal();
 }
-let H2H_OPP=null, H2H_LOADED=null, H2H_SEQ=0;
+let H2H_OPP=null, H2H_LOADED=null, H2H_SEQ=0, H2H_CACHE=null;
 async function loadH2H(oppName){
   oppName=(oppName||"").trim().replace(/^@/,"");
   if(!oppName) return;
   const mySeq=++H2H_SEQ;
+  H2H_CACHE=null;
   $("oppSugg").style.display="none";
   $("h2hSummary").innerHTML="Buscando a <b>@"+esc(oppName)+"</b>…";
   $("h2hList").innerHTML='<div class="load">Cargando el historial de la temporada…</div>';
@@ -622,6 +623,7 @@ async function loadH2H(oppName){
       return {league:L.lg.name,isGuil,oppTeam:(L.uname[oppRoster.owner_id]||{}).name||opp.display_name,meetings,pending,live};
     }));
     if(mySeq!==H2H_SEQ) return;
+    H2H_CACHE={opp,results,curWeek,key:H2H_LOADED,shared:shared.map(({L,oppRoster})=>({leagueId:L.lg.league_id,league:L.lg.name,myRosterId:L.myRosterId,oppRosterId:oppRoster.roster_id,isGuil:L.lg.settings.type===3}))};
     renderH2H(opp,results,curWeek);
   }catch(e){
     if(mySeq!==H2H_SEQ) return;
@@ -633,6 +635,32 @@ async function loadH2H(oppName){
     $("h2hList").innerHTML="";
   }
 }
+// Refresco en vivo del 1v1: cada ciclo de 60 s solo se relee la semana en curso
+// de las ligas compartidas y se actualiza el marcador en curso, sin parpadeos.
+async function refreshH2HLive(){
+  if(!H2H_CACHE||!H2H_OPP) return;
+  const curWeek=CURRENT_WEEK||WEEK||1;
+  if(curWeek!==H2H_CACHE.curWeek){ loadH2H(H2H_OPP); return; }
+  const key=H2H_CACHE.key;
+  try{
+    const updates=await Promise.all(H2H_CACHE.shared.map(async s=>{
+      if(s.isGuil) return null;
+      const ms=await get(`/league/${s.leagueId}/matchups/${curWeek}`).catch(()=>null);
+      if(!ms) return null;
+      const mine=ms.find(m=>m.roster_id===s.myRosterId), theirs=ms.find(m=>m.roster_id===s.oppRosterId);
+      if(!mine||!theirs||mine.matchup_id==null||mine.matchup_id!==theirs.matchup_id) return null;
+      return {league:s.league,mp:mine.points||0,op:theirs.points||0};
+    }));
+    if(!H2H_CACHE||H2H_CACHE.key!==key) return;
+    let changed=false;
+    updates.forEach(u=>{
+      if(!u) return;
+      const r=H2H_CACHE.results.find(x=>x.league===u.league);
+      if(r&&r.live&&(r.live.mp!==u.mp||r.live.op!==u.op)){ r.live.mp=u.mp; r.live.op=u.op; changed=true; }
+    });
+    if(changed) renderH2H(H2H_CACHE.opp,H2H_CACHE.results,curWeek);
+  }catch(e){ /* el próximo ciclo reintenta */ }
+}
 function renderH2H(opp,results,curWeek){
   let W=0,Ls=0,T=0,PF=0,PA=0;
   const pendings=[];
@@ -643,16 +671,16 @@ function renderH2H(opp,results,curWeek){
   });
   pendings.sort((a,b)=>a.week-b.week);
   const rec=`${W}-${Ls}${T?"-"+T:""}`;
-  let pendTxt;
-  if(pendings.length){
-    const p=pendings[0];
-    pendTxt=p.live?`🔴 <b>Están jugando esta semana (${p.week})</b> en ${esc(p.league)}.`
-      :`⏳ <b>Queda un partido pendiente:</b> semana ${p.week} en ${esc(p.league)}${pendings.length>1?` (y ${pendings.length-1} más)`:""}.`;
-  }else{
-    pendTxt="No queda ningún partido pendiente programado entre ustedes esta temporada (en playoffs el rival se define al armarse la llave).";
-  }
+  const lives=pendings.filter(p=>p.live), futs=pendings.filter(p=>!p.live);
+  const joinNames=arr=>arr.map(p=>esc(p.league)).join(arr.length===2?" y ":", ");
+  const pendParts=[];
+  if(lives.length) pendParts.push(`🔴 <b>Están jugando esta semana (${lives[0].week})</b> en ${joinNames(lives)}.`);
+  if(futs.length) pendParts.push(`⏳ <b>${lives.length?"Próximo pendiente tras esta semana":"Queda un partido pendiente"}:</b> semana ${futs[0].week} en ${esc(futs[0].league)}${futs.length>1?` (y ${futs.length-1} más)`:""}.`);
+  const pendTxt=pendParts.length?pendParts.join("<br>")
+    :"No queda ningún partido pendiente programado entre ustedes esta temporada (en playoffs el rival se define al armarse la llave).";
   const recColor=W>Ls?"var(--grn)":Ls>W?"var(--red)":"var(--txt)";
-  $("h2hSummary").innerHTML=`<div class="h2hhero"><div class="vs">⚔️ Contra @${esc(H2H_OPP)}${opp.display_name&&opp.display_name.toLowerCase()!==H2H_OPP.toLowerCase()?" ("+esc(opp.display_name)+")":""}</div><div class="bigrec" style="color:${recColor}">${rec}</div><div class="sub2">Récord de temporada · ${results.length} ${results.length===1?"liga compartida":"ligas compartidas"} · PF ${f1(PF)} · PA ${f1(PA)}</div><div class="pend2">${pendTxt}</div></div>`;
+  const duelLeagues=results.filter(r=>!r.isGuil).length, hasGuil=results.some(r=>r.isGuil);
+  $("h2hSummary").innerHTML=`<div class="h2hhero"><div class="vs">⚔️ Contra @${esc(H2H_OPP)}${opp.display_name&&opp.display_name.toLowerCase()!==H2H_OPP.toLowerCase()?" ("+esc(opp.display_name)+")":""}</div><div class="bigrec" style="color:${recColor}">${rec}</div><div class="sub2">Récord de temporada · ${duelLeagues} ${duelLeagues===1?"liga con duelos":"ligas con duelos"}${hasGuil?" · Guillotine aparte":""} · PF ${f1(PF)} · PA ${f1(PA)}</div><div class="pend2">${pendTxt}</div></div>`;
   const sorted=[...results].sort((a,b)=>((b.meetings.length+(b.pending||b.live?0.5:0))-(a.meetings.length+(a.pending||a.live?0.5:0))));
   $("h2hList").innerHTML=sorted.map(r=>{
     if(r.isGuil) return `<div class="h2hcard"><div class="h2hhead"><span class="lg">${esc(r.league)}</span><span class="rec">—</span></div><div class="h2hnote">Guillotine no tiene duelos directos 1 contra 1; no cuenta en el récord.</div></div>`;
@@ -666,15 +694,22 @@ function renderH2H(opp,results,curWeek){
   }).join("");
 }
 function buildOppList(){
+  // Solo rivales con equipo (roster) en la liga: la lista de usuarios de una liga
+  // puede traer gente sin roster (ej. SERIE A), que en 1v1 sería un callejón sin salida.
   const byUser={};
   for(const L of LEAGUES_DATA){
     if(L.lg.settings.best_ball===1) continue;
-    for(const uid in L.uname){
-      const u=L.uname[uid]; if(!u.username) continue;
-      if(u.username.toLowerCase()===CURRENT_USERNAME.toLowerCase()) continue;
-      if(!byUser[uid]) byUser[uid]={username:u.username,owner:u.owner||u.username,teams:new Set(),leagues:[]};
-      if(u.name&&u.name!==u.owner) byUser[uid].teams.add(u.name);
-      byUser[uid].leagues.push(L.lg.name);
+    const seen=new Set();
+    for(const r of L.rosters){
+      for(const uid of [r.owner_id,...(r.co_owners||[])]){
+        if(!uid||seen.has(uid)) continue;
+        seen.add(uid);
+        const u=L.uname[uid]; if(!u||!u.username) continue;
+        if(u.username.toLowerCase()===CURRENT_USERNAME.toLowerCase()) continue;
+        if(!byUser[uid]) byUser[uid]={username:u.username,owner:u.owner||u.username,teams:new Set(),leagues:[]};
+        if(u.name&&u.name!==u.owner) byUser[uid].teams.add(u.name);
+        byUser[uid].leagues.push(L.lg.name);
+      }
     }
   }
   return Object.values(byUser).sort((a,b)=>a.owner.toLowerCase().localeCompare(b.owner.toLowerCase()));
@@ -913,6 +948,7 @@ async function loadUser(username,weekOverride){
     $("sLoseLab").textContent=isPast?"Perdidos":(isFuture?"Proy. perdidos":"Perdiendo");
     renderCards(); renderLeagueFilter(); renderPlayers();
     if(H2H_OPP&&H2H_LOADED!==H2H_OPP.toLowerCase()+"|"+CURRENT_USERNAME.toLowerCase()) loadH2H(H2H_OPP);
+    else if(H2H_OPP&&H2H_CACHE) refreshH2HLive();
     if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID);
     $("upd").textContent=(isPast?"Finalizada":(isFuture?"Por jugar":"En vivo"))+" · Semana "+week+" · actualizado "+new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
@@ -1009,7 +1045,7 @@ $("psearch").addEventListener("input",e=>{
 document.addEventListener("click",e=>{ if(!e.target.closest(".psearch")) $("sugg").style.display="none"; });
 $("mclose").onclick=()=>closeModal();
 $("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeModal(); });
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("modal").classList.contains("open")) closeModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if($("modal").classList.contains("open")) closeModal(); $("oppSugg").style.display="none"; } });
 $("tabMatchups").onclick=()=>setTab("matchups");
 $("tabJugadores").onclick=()=>setTab("jugadores");
 $("tab1v1").onclick=()=>setTab("1v1");
@@ -1032,6 +1068,11 @@ $("weekNow").onclick=()=>setWeek(CURRENT_WEEK);
 $("lgAll").onclick=()=>{ SELECTED_LEAGUES=null; saveLeagueFilter(); renderLeagueFilter(); renderPlayers(); if(LAST_PLAYER_PID&&$("presult").innerHTML) showPlayer(LAST_PLAYER_PID); };
 window.addEventListener("popstate",e=>{
   if($("modal").classList.contains("open")){ closeModal(true); return; }
+  if($("oppSugg").style.display==="block"){ // atrás cierra primero la lista de rivales y se queda en 1v1
+    $("oppSugg").style.display="none";
+    history.pushState({tab:ACTIVE_TAB,week:SELECTED_WEEK},"",buildUrl());
+    return;
+  }
   const st=e.state||{};
   if(st.rootTrap){ // vista principal: el gesto de atrás se queda dentro de la app
     setTab("matchups",false);
